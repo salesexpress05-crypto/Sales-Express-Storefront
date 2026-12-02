@@ -200,8 +200,8 @@ html,body{overflow-x:clip}img,svg,video{max-width:100%}
 
 /* ===== Liquid Glass layer (v5, iOS-grade) ===== */
 :root{
-  --lg-bg:rgba(255,255,255,.34);
-  --lg-bg-strong:rgba(255,255,255,.46);
+  --lg-bg:linear-gradient(rgba(255,255,255,.40),rgba(255,255,255,.40));
+  --lg-bg-strong:linear-gradient(rgba(255,255,255,.58),rgba(255,255,255,.58));
   --lg-bd:rgba(255,255,255,.65);
   --lg-blur:saturate(190%) blur(22px);
   --lg-blur-soft:saturate(175%) blur(14px);
@@ -305,7 +305,7 @@ body::after{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;
   .sp-search{height:50px}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  :root{--lg-bg:rgba(255,255,255,.88);--lg-bg-strong:rgba(255,255,255,.94)}
+  :root{--lg-bg:linear-gradient(rgba(255,255,255,.88),rgba(255,255,255,.88));--lg-bg-strong:linear-gradient(rgba(255,255,255,.94),rgba(255,255,255,.94))}
 }
 @media(prefers-reduced-motion:reduce){
   body::after{animation:none}
@@ -342,3 +342,76 @@ body::after{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;
 @keyframes lgshimmer{to{background-position:-220% 0}}
 @media(max-width:620px){.load-skel{gap:12px}.load-skel .ls-hero{height:130px}.load-skel .ls-grid{grid-template-columns:repeat(2,1fr)}.load-skel .ls-grid i{height:84px}}
 @media(prefers-reduced-motion:reduce){.load-skel i{animation:none}}
+/* ===== v5.3: slim mobile header + glass slide-in menu + glass footer + product card polish ===== */
+.nav-burger{display:none}
+.marketing-only{display:revert}
+@media(max-width:900px){
+  :root:root .site-header .header-main{flex-wrap:nowrap;min-height:58px;gap:10px;padding-block:6px}
+  :root:root .top-links{display:none}
+  :root:root .header-actions{margin-inline-start:auto}
+  :root:root .store-mode .header-icon-button{display:none}
+  :root:root .store-mode .header-actions{gap:8px}
+  :root:root .store-mode .cart-button{min-height:40px;padding:0 14px;font-size:12px}
+  :root:root .nav-burger{display:flex;align-items:center;justify-content:center;width:42px;height:42px;min-height:42px;padding:0;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.85);color:#3d4a55;cursor:pointer;-webkit-backdrop-filter:var(--lg-blur-soft);backdrop-filter:var(--lg-blur-soft);transition:transform .38s var(--lg-spring),background .2s ease}
+  :root:root .nav-burger:hover{background:rgba(255,255,255,.6)}
+  :root:root .nav-burger:active{transform:scale(.94)}
+  .nav-burger svg{width:20px;height:20px}
+  :root:root .store-mode .search{display:none}
+}
+.nav-panel-overlay{position:fixed;inset:0;z-index:70;background:rgba(23,32,42,.30);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.nav-panel{position:fixed;z-index:71;top:76px;left:12px;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 96px);overflow:auto;border-radius:22px;padding:10px;border:1px solid transparent;background:var(--lg-sheen) padding-box,linear-gradient(rgba(255,255,255,.90),rgba(255,255,255,.90)) padding-box,var(--lg-edge) border-box;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:0 24px 60px rgba(31,45,61,.28),inset 0 1px 0 rgba(255,255,255,.95)}
+.nav-panel[hidden],.nav-panel-overlay[hidden]{display:none}
+.nav-panel-head{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 9px;color:#2b3843;font-size:13px}
+.nav-panel-body{display:grid;gap:4px}
+.nav-panel-body a,.nav-panel-body button{display:flex !important;align-items:center;gap:11px;width:100%;min-height:47px;padding:0 14px;border:0;border-radius:14px;background:transparent;color:#2f3c47;font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;text-align:right;transition:background .2s ease,color .2s ease}
+.nav-panel-body a:hover,.nav-panel-body button:hover{background:rgba(255,255,255,.55);color:var(--orange-deep)}
+.nav-panel-body svg{width:19px;height:19px;flex:0 0 19px;color:#c05a22}
+.nav-panel-body span{display:inline !important;font-size:14px}
+.nav-panel-body b{margin-inline-start:auto;display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.8);color:#626d77;font-size:11px}
+/* product cards polish */
+:root:root .product-card{border-radius:18px;overflow:hidden}
+:root:root .product-image{border-bottom:0;background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(238,243,248,.4))}
+:root:root :is(.discount-badge,.photo-count,.video-badge){border-radius:999px;border:1px solid rgba(255,255,255,.55);box-shadow:0 4px 12px rgba(31,45,61,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+:root:root .photo-count{background:rgba(255,255,255,.6);border-color:rgba(255,255,255,.7)}
+:root:root .details-button{border-radius:999px;border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.8);transition:background .2s ease,color .2s ease,transform .38s var(--lg-spring)}
+:root:root .details-button:hover{background:rgba(255,255,255,.65);color:var(--orange-deep)}
+:root:root .add-cart{border-radius:999px;background:linear-gradient(180deg,#f2834a,#d9561e);border:1px solid rgba(255,255,255,.45);box-shadow:0 8px 18px rgba(217,86,30,.35),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .38s var(--lg-spring),box-shadow .3s ease}
+:root:root .add-cart:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 12px 24px rgba(217,86,30,.45),inset 0 1px 0 rgba(255,255,255,.55)}
+:root:root .add-cart:active{transform:scale(.94)}
+:root:root .current-price{color:#b94f20}
+:root:root .old-price{text-decoration:line-through}
+/* glass footer */
+.app-footer{margin-top:46px;background:transparent;color:#2b3843}
+.footer-shell{border:1px solid transparent;border-radius:28px 28px 0 0;padding:30px 26px 20px;background:var(--lg-sheen) padding-box,var(--lg-bg) padding-box,var(--lg-edge) border-box;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);box-shadow:0 -14px 44px rgba(31,45,61,.12),inset 0 1px 0 rgba(255,255,255,.9)}
+.footer-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:26px;align-items:start}
+.footer-brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.footer-brand img{width:46px;height:46px;border-radius:14px;box-shadow:0 6px 16px rgba(244,123,55,.22)}
+.footer-brand span{display:grid}
+.footer-brand .brand-word{font-size:17px}
+.footer-brand small{font-size:11px;color:#5c6974;margin-top:3px}
+.footer-tag{margin:12px 0 0;font-size:12px;line-height:1.8;color:#5c6974;max-width:300px}
+.footer-links b,.footer-contact b{display:block;font-size:12px;color:#33414c;margin-bottom:10px}
+.footer-links{display:grid;gap:7px}
+.footer-links a{font-size:12.5px;font-weight:650;color:#4b5863;text-decoration:none;transition:color .2s ease,transform .2s ease;width:fit-content}
+.footer-links a:hover{color:var(--orange-deep);transform:translateX(-3px)}
+.footer-contact{display:grid;gap:9px;justify-items:start}
+.footer-phone{font-size:15px;font-weight:800;color:#2b3843;text-decoration:none;letter-spacing:.02em}
+.footer-phone:hover{color:var(--orange-deep)}
+.footer-social{display:flex;gap:9px}
+.footer-social a{width:38px;height:38px;display:grid;place-items:center;border-radius:999px;border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.85);color:#4b5863;transition:transform .38s var(--lg-spring),background .2s ease,color .2s ease}
+.footer-social a:hover{background:rgba(255,255,255,.68);color:var(--orange-deep);transform:translateY(-2px)}
+.footer-social svg{width:18px;height:18px}
+.footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:14px;border-top:1px solid rgba(120,135,150,.22)}
+.footer-powered{font-size:11px;color:#6b7883}
+.footer-privacy{margin:0;font-size:12px;color:#4b5863;text-decoration:none;font-weight:700;opacity:1}
+.footer-privacy:hover{color:var(--orange-deep)}
+.store-mode .marketing-only{display:none}
+.store-mode .footer-grid{grid-template-columns:1.4fr 1fr}
+.store-mode .footer-shell{box-shadow:0 -10px 34px rgba(31,45,61,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+@media(max-width:620px){
+  .footer-shell{border-radius:22px 22px 0 0;padding:22px 18px 16px}
+  .footer-grid{grid-template-columns:1fr;gap:18px}
+  .footer-tag{max-width:none}
+  .footer-bottom{justify-content:center;text-align:center;gap:8px}
+  :root:root .app-brand small{display:none}
+}
