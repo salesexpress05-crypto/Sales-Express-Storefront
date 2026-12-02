@@ -2,47 +2,103 @@
   "use strict";
   var grid = document.getElementById("stores-grid"); if (!grid) return;
   var status = document.getElementById("stores-status"), more = document.getElementById("stores-more"), search = document.getElementById("stores-search");
+  var catSel = document.getElementById("stores-cat"), sortSel = document.getElementById("stores-sort"), countEl = document.getElementById("stores-count"), reset = document.getElementById("stores-reset");
   var safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/, imgOk = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
-  var PAGE = 24, items = [], lastKey = null, done = false, loading = false, started = false;
+  var PAGE = 24, items = [], lastKey = null, done = false, loading = false, started = false, failed = false;
   function base() { return String(window.firebaseDatabaseUrl || "").replace(/\/$/, ""); }
   function say(t) { status.textContent = t; status.hidden = !t; }
+  function get(path) {
+    return fetch(base() + "/" + path, { headers: { Accept: "application/json" }, cache: "no-store" }).then(function (r) { if (!r.ok) { var e = new Error("status " + r.status); e.code = r.status; throw e; } return r.json(); });
+  }
+  function safe(p) { return get(p).catch(function (e) { if (e && (e.code === 401 || e.code === 403)) throw e; return null; }); }
+  function str(v, n) { return typeof v === "string" ? v.trim().slice(0, n) : ""; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function place(addr) {
+    if (!addr) return "";
+    if (/^https?:\/\//i.test(addr)) return "الموقع على الخريطة";
+    return addr.length > 48 ? addr.slice(0, 46) + "…" : addr;
+  }
+  function ago(iso) {
+    var t = Date.parse(iso); if (!t) return ""; var d = Math.floor((Date.now() - t) / 864e5);
+    if (d < 1) return "اليوم"; if (d === 1) return "أمس"; if (d < 30) return "منذ " + d + " يومًا";
+    var m = Math.floor(d / 30); return m < 12 ? "منذ " + m + " شهرًا" : "منذ أكثر من سنة";
+  }
   function card(s) {
-    var a = document.createElement("a"); a.className = "store-card"; a.href = "?store=" + encodeURIComponent(s.key);
-    var logo = document.createElement("span"); logo.className = "store-logo";
-    if (s.logo) { var i = document.createElement("img"); i.src = s.logo; i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); }
-    else logo.textContent = (s.name || "?").trim().charAt(0);
-    var n = document.createElement("strong"); n.textContent = s.name;
-    var go = document.createElement("small"); go.textContent = "زيارة المتجر ←";
-    a.append(logo, n, go); return a;
+    var a = el("a", "store-card"); a.href = "?store=" + encodeURIComponent(s.key); a.setAttribute("aria-label", "زيارة متجر " + s.name);
+    var logo = el("span", "store-logo");
+    if (s.logo) { var i = document.createElement("img"); i.src = s.logo; i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
+    var meta = el("div", "store-meta");
+    meta.append(el("strong", "", s.name));
+    var facts = el("div", "store-facts");
+    if (s.count !== null) facts.append(el("span", "", s.count + " منتج"));
+    if (s.cats.length) facts.append(el("span", "", s.cats.length + " قسم"));
+    if (facts.childNodes.length) meta.append(facts);
+    if (s.cats.length) { var chips = el("div", "store-chips"); s.cats.slice(0, 3).forEach(function (c) { chips.append(el("span", "", c)); }); if (s.cats.length > 3) chips.append(el("span", "more", "+" + (s.cats.length - 3))); meta.append(chips); }
+    var p = place(s.address); if (p) meta.append(el("small", "store-place", p));
+    if (s.updated) meta.append(el("small", "store-upd", "آخر تحديث " + ago(s.updated)));
+    var go = el("span", "store-go", "زيارة المتجر ←");
+    a.append(logo, meta, go); return a;
+  }
+  function skeletons() { grid.textContent = ""; for (var i = 0; i < 4; i++) { var s = el("div", "store-card skeleton"); s.setAttribute("aria-hidden", "true"); s.append(el("span", "store-logo"), el("div", "sk-line"), el("div", "sk-line short")); grid.append(s); } }
+  function view() {
+    var q = search.value.trim().toLocaleLowerCase("ar"), cat = catSel.value, so = sortSel.value;
+    var list = items.filter(function (s) { return (!q || s.name.toLocaleLowerCase("ar").indexOf(q) > -1) && (!cat || s.cats.indexOf(cat) > -1); });
+    list.sort(function (x, y) {
+      if (so === "products") return (y.count || 0) - (x.count || 0) || x.name.localeCompare(y.name, "ar");
+      if (so === "name") return x.name.localeCompare(y.name, "ar");
+      return (Date.parse(y.updated) || 0) - (Date.parse(x.updated) || 0) || x.name.localeCompare(y.name, "ar");
+    });
+    return list;
+  }
+  function fillCats() {
+    var cur = catSel.value, set = {}; items.forEach(function (s) { s.cats.forEach(function (c) { set[c] = (set[c] || 0) + 1; }); });
+    var names = Object.keys(set).sort(function (a, b) { return a.localeCompare(b, "ar"); });
+    catSel.textContent = ""; var o = el("option", "", "كل الأقسام"); o.value = ""; catSel.append(o);
+    names.forEach(function (n) { var x = el("option", "", n); x.value = n; catSel.append(x); });
+    catSel.value = names.indexOf(cur) > -1 ? cur : "";
+    catSel.disabled = !names.length;
   }
   function render() {
-    var q = search.value.trim().toLocaleLowerCase("ar"); grid.textContent = "";
-    var list = items.filter(function (s) { return !q || s.name.toLocaleLowerCase("ar").indexOf(q) > -1; });
-    list.forEach(function (s) { grid.append(card(s)); });
-    if (!list.length) say(items.length ? "لا توجد نتائج مطابقة للبحث." : (done ? "لا توجد متاجر معروضة حاليًا." : "")); else say("");
+    grid.textContent = ""; var list = view(); list.forEach(function (s) { grid.append(card(s)); });
+    var filtered = !!(search.value.trim() || catSel.value);
+    reset.hidden = !filtered;
+    countEl.textContent = items.length ? (filtered ? list.length + " من " + items.length + " متجر" : items.length + " متجر") : "";
+    if (!list.length) say(items.length ? "لا توجد متاجر تطابق البحث أو القسم المحدد. جرّب كلمة أخرى أو امسح الفلاتر." : (done && !failed ? "لا توجد متاجر معروضة حاليًا. عند تفعيل المتاجر ستظهر هنا." : "")); else say("");
     more.hidden = done;
   }
+  function enrich(k, v) {
+    var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && imgOk.test(v.logo) ? v.logo : "", updated: str(v.updatedAtUtc, 40), cats: [], count: null, address: "" };
+    var root = "storefrontPublic/" + encodeURIComponent(k);
+    return Promise.all([safe(root + "/categories.json"), safe(root + "/products.json?shallow=true"), safe(root + "/settings/address.json")]).then(function (r) {
+      if (r[0] && typeof r[0] === "object") { var seen = {}; Object.keys(r[0]).forEach(function (ck) { var n = r[0][ck] && str(r[0][ck].name, 40); if (n && !seen[n]) { seen[n] = 1; o.cats.push(n); } }); }
+      if (r[1] && typeof r[1] === "object") o.count = Object.keys(r[1]).length; else if (r[1] === null) o.count = 0;
+      o.address = str(r[2], 200); return o;
+    });
+  }
   function load() {
-    if (loading || done || !base()) return; loading = true; more.disabled = true;
-    var url = base() + "/storefrontDirectory.json?orderBy=%22%24key%22&limitToFirst=" + (PAGE + (lastKey ? 1 : 0)) + (lastKey ? "&startAt=" + encodeURIComponent(JSON.stringify(lastKey)) : "");
-    fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" }).then(function (r) {
-      if (!r.ok) { var e = new Error("status " + r.status); e.code = r.status; throw e; } return r.json();
-    }).then(function (data) {
+    if (loading || done || !base()) return; loading = true; more.disabled = true; failed = false; if (!items.length) skeletons();
+    var url = "storefrontDirectory.json?orderBy=%22%24key%22&limitToFirst=" + (PAGE + (lastKey ? 1 : 0)) + (lastKey ? "&startAt=" + encodeURIComponent(JSON.stringify(lastKey)) : "");
+    get(url).then(function (data) {
       var keys = Object.keys(data || {}).sort();
       if (lastKey && keys[0] === lastKey) keys.shift();
       if (keys.length < PAGE) done = true;
+      var jobs = [];
       keys.forEach(function (k) {
         var v = data[k]; lastKey = k;
         if (!safeId.test(k) || !v || typeof v.name !== "string" || !v.name.trim() || v.hidden === true) return;
-        items.push({ key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && imgOk.test(v.logo) ? v.logo : "" });
+        jobs.push(enrich(k, v));
       });
-      render();
-    }).catch(function (e) { if (e && (e.code === 401 || e.code === 403)) { done = true; more.hidden = true; say("قائمة المتاجر ستظهر هنا قريبًا."); } else { say("تعذر تحميل قائمة المتاجر الآن. حاول مرة أخرى بعد قليل."); done = false; more.hidden = false; } })
-      .then(function () { loading = false; more.disabled = false; });
+      return Promise.all(jobs).then(function (rows) { rows.forEach(function (r) { items.push(r); }); fillCats(); render(); });
+    }).catch(function (e) {
+      failed = true; grid.textContent = "";
+      if (e && (e.code === 401 || e.code === 403)) { done = true; more.hidden = true; say("قائمة المتاجر ستظهر هنا قريبًا."); }
+      else { done = false; more.hidden = false; say("تعذر تحميل قائمة المتاجر الآن. اضغط «عرض المزيد» للمحاولة مرة أخرى."); if (items.length) render(); }
+    }).then(function () { loading = false; more.disabled = false; });
   }
   function start() { if (!started) { started = true; load(); } }
-  search.addEventListener("input", render); more.addEventListener("click", load);
-  if ("IntersectionObserver" in window) { new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { start(); o.disconnect(); } }, { rootMargin: "300px" }).observe(grid); }
-  else start();
+  search.addEventListener("input", render); catSel.addEventListener("change", render); sortSel.addEventListener("change", render);
+  reset.addEventListener("click", function () { search.value = ""; catSel.value = ""; render(); });
+  more.addEventListener("click", load);
+  if ("IntersectionObserver" in window) { new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { start(); o.disconnect(); } }, { rootMargin: "300px" }).observe(grid); } else start();
   document.querySelectorAll('a[href="#stores"]').forEach(function (a) { a.addEventListener("click", start); });
 })();
