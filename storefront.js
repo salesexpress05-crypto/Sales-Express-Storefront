@@ -231,20 +231,40 @@ function fallbackToLastStore() {
 }
 
 function renderStoreInfo() {
-  const box = document.getElementById("store-info"); if (!box) return;
-  const st = state.settings || {}; box.textContent = "";
-  const add = (label, node) => { const d = document.createElement("div"); d.className = "si-item"; const l = document.createElement("small"); l.textContent = label; d.append(l, node); box.append(d); };
-  const txt = (t) => { const b = document.createElement("strong"); b.textContent = t; return b; };
-  add("المنتجات", txt(String(state.products.length)));
-  if (state.categories.length) add("الأقسام", txt(String(state.categories.length)));
-  const phone = typeof st.phoneNumber === "string" ? st.phoneNumber.trim() : "";
-  if (/^[0-9+\s-]{6,20}$/.test(phone)) { const a = document.createElement("a"); a.href = "tel:" + phone.replace(/[\s-]/g, ""); a.textContent = phone; a.className = "si-link"; add("اتصال بالمتجر", a); }
+  const st = state.settings || {};
+  const name = (typeof st.storeName === "string" && st.storeName.trim()) || "المتجر";
+  text($("sp-name"), name);
+  const logo = $("sp-logo"); logo.textContent = "";
+  if (validImage(st.logoBase64)) {
+    const i = document.createElement("img"); i.src = st.logoBase64; i.alt = `شعار ${name}`; logo.append(i);
+    const bi = $("sp-banner-img"); bi.src = st.logoBase64; bi.hidden = false;
+  } else logo.textContent = name.charAt(0);
+  const cats = state.categories.map((c) => String(c.name || "").trim()).filter(Boolean);
+  text($("sp-sub"), cats.length ? cats.slice(0, 4).join(" · ") + (cats.length > 4 ? ` · +${cats.length - 4}` : "") : "");
+  $("sp-sub").hidden = !cats.length;
+  const stats = $("sp-stats"); stats.textContent = "";
+  const chip = (t) => { const s = document.createElement("span"); s.textContent = t; stats.append(s); };
+  chip(`${state.products.length} منتج`); if (cats.length) chip(`${cats.length} قسم`);
   const addr = typeof st.address === "string" ? st.address.trim().slice(0, 200) : "";
-  if (addr) {
-    if (/^https:\/\/(www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com)/i.test(addr)) { const a = document.createElement("a"); a.href = addr; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "فتح الموقع على الخريطة"; a.className = "si-link"; add("العنوان", a); }
-    else if (!/^https?:/i.test(addr)) add("العنوان", txt(addr));
+  if (addr && !/^https?:/i.test(addr)) chip(addr);
+  const act = $("sp-actions"); act.textContent = "";
+  const btn = (el, label, cls) => { el.className = "sp-btn " + (cls || ""); el.textContent = label; act.append(el); return el; };
+  const phone = typeof st.phoneNumber === "string" ? st.phoneNumber.trim() : "";
+  if (/^[0-9+\s-]{6,20}$/.test(phone)) { const a = document.createElement("a"); a.href = "tel:" + phone.replace(/[\s-]/g, ""); btn(a, "اتصال", "primary"); }
+  if (/^https:\/\/(www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com)/i.test(addr)) { const a = document.createElement("a"); a.href = addr; a.target = "_blank"; a.rel = "noopener noreferrer"; btn(a, "الموقع على الخريطة"); }
+  const share = document.createElement("button"); share.type = "button";
+  share.addEventListener("click", async () => {
+    const data = { title: name, url: location.href };
+    try { if (navigator.share) { await navigator.share(data); return; } await navigator.clipboard.writeText(location.href); share.textContent = "تم نسخ الرابط"; setTimeout(() => { share.textContent = "مشاركة"; }, 1800); } catch (e) { /* cancelled */ }
+  });
+  btn(share, "مشاركة");
+  const go = document.createElement("a"); go.href = "#products"; btn(go, "ابدأ التسوق ←", "accent");
+  const sp = $("sp-search"), hs = $("search-input");
+  if (sp && hs && !sp.dataset.bound) {
+    sp.dataset.bound = "1";
+    sp.addEventListener("input", () => { hs.value = sp.value; hs.dispatchEvent(new Event("input", { bubbles: true })); });
+    hs.addEventListener("input", () => { if (sp.value !== hs.value) sp.value = hs.value; });
   }
-  box.hidden = !box.childNodes.length;
 }
 
 async function loadStore() {
