@@ -57,6 +57,8 @@ async function refreshOrderStatuses() {
       if (status && typeof status.status === "string" && order.status !== status.status) {
         order.status = status.status; order.updatedAtUtc = status.updatedAtUtc || order.updatedAtUtc; changed = true;
       }
+      const cancelNote = status && (typeof status.cancelReason === "string" ? status.cancelReason : (typeof status.storeNote === "string" ? status.storeNote : null));
+      if (cancelNote !== null && order.storeNote !== cancelNote) { order.storeNote = cancelNote; changed = true; }
     } catch { /* The receipt stays available locally when the customer is offline. */ }
   }));
   if (changed) saveOrderHistory(history);
@@ -82,7 +84,8 @@ function renderOrderHistory() {
     const status = document.createElement("span");
     status.className = `history-status ${order.status === "Cancelled" ? "cancelled" : "pending"}`;
     status.textContent = order.status === "Cancelled" ? "تم الإلغاء" : order.status === "Confirmed" ? "تم تأكيد طلبك" : order.status === "Delivered" ? "تم تنفيذ الطلب" : "قيد المراجعة";
-    details.append(heading, meta, status); card.append(details);
+    details.append(heading, meta, status); if (order.status === "Cancelled" && order.storeNote) { const note = document.createElement("p"); note.className = "history-note"; note.textContent = `سبب الإلغاء: ${order.storeNote}`; details.append(note); }
+    card.append(details);
     if (order.status === "New") { const cancel = document.createElement("button"); cancel.className = "cancel-order"; cancel.type = "button"; cancel.textContent = "إلغاء الطلب"; cancel.addEventListener("click", async () => { cancel.disabled = true; try { await cancelOrder(order); } catch (error) { cancel.disabled = false; alert(error.message); } }); card.append(cancel); }
     host.append(card);
   }
