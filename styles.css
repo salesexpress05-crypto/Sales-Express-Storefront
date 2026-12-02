@@ -331,3 +331,14 @@ body::after{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;
   :root:root .store-mode .header-actions{flex-wrap:nowrap}
   :root:root .store-mode :is(.header-icon-button,.cart-button){padding:0 9px}
 }
+/* ===== v5.2: glass skeleton loading (replaces spinner + phrase) ===== */
+.loading-screen{background:radial-gradient(58vmax 44vmax at 88% -10%,rgba(244,123,55,.5),transparent 60%),radial-gradient(52vmax 42vmax at -8% 20%,rgba(66,150,235,.45),transparent 62%),radial-gradient(50vmax 40vmax at 74% 106%,rgba(150,110,240,.4),transparent 60%),linear-gradient(180deg,#f2f6fa,#e8edf4);display:grid;place-items:center}
+.load-skel{width:min(430px,calc(100vw - 56px));display:grid;gap:14px}
+.load-skel i{display:block;border-radius:18px;background:linear-gradient(105deg,rgba(255,255,255,.35),rgba(255,255,255,.78) 45%,rgba(255,255,255,.35));background-size:220% 100%;animation:lgshimmer 1.4s linear infinite;border:1px solid rgba(255,255,255,.65);box-shadow:0 10px 30px rgba(31,45,61,.1),inset 0 1px 0 rgba(255,255,255,.85);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.load-skel .ls-bar{height:56px;border-radius:999px}
+.load-skel .ls-hero{height:150px;border-radius:24px}
+.load-skel .ls-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.load-skel .ls-grid i{height:92px}
+@keyframes lgshimmer{to{background-position:-220% 0}}
+@media(max-width:620px){.load-skel{gap:12px}.load-skel .ls-hero{height:130px}.load-skel .ls-grid{grid-template-columns:repeat(2,1fr)}.load-skel .ls-grid i{height:84px}}
+@media(prefers-reduced-motion:reduce){.load-skel i{animation:none}}
