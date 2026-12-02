@@ -24,7 +24,7 @@ function renderStore(store) {
   content.replaceChildren(); content.className = "frame-content store-info-content";
   const hero = element("section", "store-info-hero");
   const mark = element("div", "store-info-mark");
-  if (validImage(store.logoBase64)) { const logo = document.createElement("img"); logo.src = store.logoBase64; logo.alt = "شعار المتجر"; mark.append(logo); }
+  if (validImage(store.logoBase64)) { const logo = document.createElement("img"); logo.src = store.logoBase64; logo.alt = "شعار المتجر"; logo.addEventListener("load", () => { if (logo.naturalWidth > logo.naturalHeight * 1.5) mark.classList.add("wide"); }); mark.append(logo); }
   else mark.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 25h40l-4 29H16zM22 26a10 10 0 0 1 20 0M24 38h16"/></svg>';
   const kicker = element("span", "frame-eyebrow", "معلومات المتجر");
   const title = element("h1", "store-info-title", store.storeName || "متجر العملاء");
