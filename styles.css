@@ -69,3 +69,14 @@
 .footer-privacy{margin-inline-start:auto;font-size:13px;color:inherit;opacity:.8;text-decoration:underline}
 html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(max-width:620px){.privacy-card{padding:24px 18px}.privacy-card h2{font-size:24px}}
+
+/* app screenshots */
+.apps-section{padding:64px 0 24px;scroll-margin-top:90px}
+.app-block{margin-top:34px}.app-block-head h3{margin:0 0 4px;font-size:24px}.app-block-head p{margin:0 0 18px;color:#5b6872;line-height:1.8}
+.shot-row{display:grid;gap:18px}.desktop-shots{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:start}.phone-shots{grid-template-columns:repeat(5,minmax(0,1fr))}
+.shot{margin:0;background:#fff;border:1px solid rgba(23,35,45,.1);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(23,35,45,.07);transition:transform .25s ease,box-shadow .25s ease}
+.shot:hover{transform:translateY(-4px);box-shadow:0 16px 38px rgba(23,35,45,.12)}
+.shot img{display:block;width:100%;height:auto;border-radius:12px}.shot figcaption{margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:#43515c}
+.shot-phone{border-radius:26px;padding:10px}.shot-phone img{border-radius:18px}
+@media(max-width:900px){.phone-shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}.phone-shots .shot{flex:0 0 62%;scroll-snap-align:center}.desktop-shots{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.shot{transition:none}.shot:hover{transform:none}}
