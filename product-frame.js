@@ -19,6 +19,14 @@ const money = (amount) => `${Number(amount || 0).toLocaleString("ar-EG", { maxim
 const validImage = (value) => typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(value);
 function safeVideoUrl(value) { try { const url = new URL(value); return url.protocol === "https:" && /\.(mp4|webm|ogg)$/i.test(url.pathname) ? url.href : ""; } catch { return ""; } }
 function send(action, code) { parent.postMessage({ source: "sales-express-frame", action, code }, location.origin); }
+const SOCIAL_ICONS = {
+  instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><path d="M17.5 6.5h.01"></path></svg>',
+  facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5h-2A3.5 3.5 0 0 0 10 8v2.5H7.5v3H10V21h3v-7.5h2.4l.6-3H13V8a.5.5 0 0 1 .5-.5h2z"></path></svg>',
+  whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6Z"></path><path d="M9 8.5c.6 2.6 2 4 4.5 4.8l1-1.2 2 .9c-.2 1.3-1.3 2.1-2.5 2-3.8-.4-6.6-3.1-7.2-6.8-.2-1.2.7-2.4 2-2.5l.8 2z"></path></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20M4 4h5l11 16h-5z"></path></svg>'
+};
+const SOCIAL_PLATFORMS = [["instagram", "انستجرام"], ["facebook", "فيسبوك"], ["whatsapp", "واتساب"], ["x", "إكس"]];
+function safeSocialUrl(value) { try { const url = new URL(String(value || "").trim()); return url.protocol === "https:" ? url.href : ""; } catch { return ""; } }
 function element(tag, className, value) { const node = document.createElement(tag); if (className) node.className = className; if (value !== undefined) node.textContent = value; return node; }
 function renderStore(store) {
   content.replaceChildren(); content.className = "frame-content store-info-content";
@@ -47,6 +55,18 @@ function renderStore(store) {
     const apple = element("a", "", "فتح في Apple Maps"); apple.href = `https://maps.apple.com/?q=${query}`; apple.target = "_blank"; apple.rel = "noopener";
     maps.append(google, apple); content.append(maps);
   }
+  const social = store.social && typeof store.social === "object" ? store.social : {};
+  const socialRow = element("div", "store-social-links");
+  SOCIAL_PLATFORMS.forEach(([key, label]) => {
+    const url = safeSocialUrl(social[key]);
+    if (!url) return;
+    const a = element("a", "store-social-btn store-social-" + key);
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.innerHTML = SOCIAL_ICONS[key];
+    a.append(label);
+    socialRow.append(a);
+  });
+  if (socialRow.children.length) content.append(socialRow);
   const foot = element("div", "store-info-note", "الطلبات تُرسل مباشرة إلى المتجر. السعر المعروض لا يشمل التوصيل."); content.append(foot);
 }
 function renderProduct(product, storeName) {
