@@ -2,17 +2,18 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"><script>if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname)){location.replace(location.href.replace(/^http:/,"https:"));}</script>
   <meta name="author" content="Sales Express">
   <meta name="copyright" content="Sales Express">
   <meta name="theme-color" content="#f7f8fa"><meta name="description" content="Sales Express — نظام إدارة مبيعات ومخزون وفواتير متكامل.">
   <link rel="canonical" href="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/"><meta property="og:title" content="Sales Express"><meta property="og:description" content="نظام إدارة مبيعات ومخزون وفواتير متكامل."><meta property="og:image" content="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/assets/sales-express.png"><meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Sales Express | إدارة مبيعاتك بسهولة</title>
-  <link rel="icon" href="assets/sales-express.ico"><link rel="stylesheet" href="styles.css?v=20261203d"><style>
+  <link rel="icon" href="assets/sales-express.ico"><link rel="stylesheet" href="styles.css?v=20261203e"><style>
     .footer-inner{justify-content:flex-start}.cart-drawer[aria-hidden="true"]{visibility:hidden;pointer-events:none}.cart-drawer.open{visibility:visible}
     .store-mode .store-hero{min-height:230px;padding:27px 36px;background-image:linear-gradient(125deg,#17232d 0%,#263d4c 54%,#ba5527 160%);background-size:cover;background-position:center}.store-mode .store-hero-art{display:none}
     @media(max-width:620px){.store-mode .store-hero{min-height:210px;margin-top:12px;margin-bottom:18px;padding:21px 18px;background-position:center}.store-mode .store-hero h1{font-size:26px;margin:9px 0}.store-mode .store-hero p{font-size:10px;line-height:1.7;max-width:245px}.store-mode .store-hero .primary-link{min-height:36px;font-size:10px}.store-mode .store-promise{margin-top:9px}.footer-inner{justify-content:center;text-align:center}.footer-brand{text-align:right}}
   </style>
-  <script src="firebase-config.js" defer></script><script src="storefront.js?v=20261203d" defer></script><script src="stores.js?v=20261203d" defer></script>
+  <script src="firebase-config.js" defer></script><script src="storefront.js?v=20261203e" defer></script><script src="stores.js?v=20261203e" defer></script>
 </head>
 <body>
   <div id="loading" class="loading-screen" role="status" aria-live="polite" aria-label="جارٍ التحميل"><div class="load-skel"><i class="ls-bar"></i><i class="ls-hero"></i><span class="ls-grid"><i></i><i></i><i></i><i></i></span></div></div>
@@ -29,6 +30,7 @@
         <button id="orders-open" class="header-icon-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-3.5L6 21z"></path><path d="M9 8h6M9 12h6"></path></svg><span>طلباتي</span></button>
         <button id="cart-open" class="cart-button" type="button" aria-label="فتح سلة التسوق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 1.9-1.4L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg><span>السلة</span><b id="cart-count">0</b></button>
       </div>
+      <button id="nav-burger" class="nav-burger" type="button" aria-label="القائمة" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg></button>
     </div>
     <div id="category-panel" class="category-panel wrap" hidden><div class="category-panel-head"><div><small>اكتشف المتجر</small><strong>تصفح حسب القسم</strong></div><label class="category-search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m16 16 4.5 4.5"></path></svg><input id="category-search-input" type="search" placeholder="ابحث عن قسم"></label><button id="categories-close" class="quiet-close" type="button" aria-label="إغلاق قائمة الأقسام">×</button></div><div id="category-nav" class="category-grid" aria-label="أقسام المتجر"></div></div>
   </header>
@@ -113,12 +115,39 @@
     <section class="products-section wrap" id="products"><div class="section-heading"><div><span class="eyebrow">تسوّق بسهولة</span><h2 id="section-title">كل منتجات المتجر</h2></div><span id="product-count" class="result-count"></span></div><div id="notice" class="notice" hidden></div><section id="product-grid" class="product-grid" aria-live="polite"></section><div id="empty-state" class="empty-state" hidden><div class="empty-art"><svg viewBox="0 0 100 100"><path d="M21 31h58l-5 48H26zM35 34a15 15 0 0 1 30 0"/><path d="M40 52h20"/></svg></div><h3>لا توجد منتجات في هذا القسم</h3><p>اختر قسمًا آخر أو جرّب البحث باسم المنتج.</p></div></section>
   </main>
 
-  <footer id="app-footer" class="app-footer"><div class="wrap footer-inner"><a class="footer-brand" href="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/"><img src="assets/sales-express.png" alt="شعار Sales Express"><span><strong>تم تشغيل هذا الموقع من تطبيق إدارة المبيعات</strong><b class="brand-word"><span class="brand-sales">Sales</span><span class="brand-express">Express</span></b><small>إدارة المبيعات والمخزون بسهولة</small></span></a><a class="footer-privacy" href="./#privacy">سياسة الخصوصية</a></div></footer>
+  <footer id="app-footer" class="app-footer"><div class="wrap footer-shell"><div class="footer-grid"><div class="footer-brand-col"><a class="footer-brand" href="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/"><img src="assets/sales-express.png" alt="شعار Sales Express"><span><b class="brand-word"><span class="brand-sales">Sales</span><span class="brand-express">Express</span></b><small>إدارة المبيعات والمخزون بسهولة</small></span></a><p class="footer-tag">نظّم البيع والمخزون والفواتير والعملاء من واجهة واحدة واضحة.</p></div><nav class="footer-links marketing-only" aria-label="روابط الموقع"><b>روابط سريعة</b><a href="#features">المميزات</a><a href="#apps">التطبيق</a><a href="#stores">المتاجر</a><a href="#workflow">كيف يعمل</a><a href="#plans">الباقات</a><a href="#download">تحميل التطبيق</a></nav><div class="footer-contact"><b>تواصل معنا</b><a class="footer-phone" href="tel:+201010714607" dir="ltr">+20 1010714607</a><div class="footer-social"><a href="https://wa.me/201010714607" aria-label="واتساب" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6Z"/><path d="M9 8.5c.6 2.6 2 4 4.5 4.8l1-1.2 2 .9c-.2 1.3-1.3 2.1-2.5 2-3.8-.4-6.6-3.1-7.2-6.8-.2-1.2.7-2.4 2-2.5l.8 2z"/></svg></a><a href="https://www.instagram.com/halim_ashref" aria-label="إنستجرام" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></a><a href="https://x.com/Halim_X0" aria-label="X" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="m4 4 16 16M20 4 4 20M4 4h5l11 16h-5z"/></svg></a></div></div></div><div class="footer-bottom"><span class="footer-powered">تم تشغيل هذا الموقع من تطبيق إدارة المبيعات <b class="brand-word"><span class="brand-sales">Sales</span><span class="brand-express">Express</span></b></span><a class="footer-privacy" href="./#privacy">سياسة الخصوصية</a></div></div></footer>
 
   <div id="cart-overlay" class="overlay" hidden></div><aside id="cart-drawer" class="cart-drawer" aria-label="سلة التسوق" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">مشترياتك</span><h2>سلة التسوق</h2></div><button id="cart-close" class="quiet-close" type="button" aria-label="إغلاق السلة">×</button></div><div id="cart-items" class="cart-items"></div><div class="cart-bottom"><div class="total-row"><span>الإجمالي</span><strong id="cart-total">0 ج.م</strong></div><p class="shipping-note">السعر لا يشمل التوصيل. يتم تحديد رسوم التوصيل عند التواصل معك.</p><button id="checkout-open" class="primary-button full" type="button" disabled>متابعة الشراء <span>←</span></button></div></aside>
   <div id="checkout-overlay" class="overlay modal-overlay" hidden></div><section id="checkout-modal" class="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">خطوة أخيرة</span><h2 id="checkout-title">بيانات التوصيل</h2></div><button id="checkout-close" class="quiet-close" type="button" aria-label="إغلاق">×</button></div><p class="modal-summary">أدخل بياناتك ليراجع المتجر طلبك ويتواصل معك لتأكيد التوصيل.</p><form id="checkout-form"><label>الاسم الكامل<input name="customerName" maxlength="100" required autocomplete="name"></label><label>رقم الهاتف<input name="phone" type="tel" maxlength="30" required autocomplete="tel" inputmode="tel"></label><label>العنوان بالتفصيل<textarea name="address" maxlength="500" required rows="3" autocomplete="street-address"></textarea></label><label>ملاحظات إضافية <span class="optional">اختياري</span><textarea name="notes" maxlength="300" rows="2"></textarea></label><div class="checkout-total"><span>الإجمالي قبل التوصيل</span><strong id="checkout-total">0 ج.م</strong></div><button id="submit-order" class="primary-button full" type="submit">إرسال الطلب</button><p id="checkout-message" class="form-message" role="status"></p></form></section>
 
   <div id="frame-overlay" class="frame-overlay" hidden><section class="frame-modal" role="dialog" aria-modal="true" aria-label="تفاصيل المتجر"><div class="frame-topbar"><span class="frame-brand"><img id="frame-brand-logo" src="" alt=""><b id="frame-brand-name">تفاصيل المنتج</b></span><button id="frame-close" class="quiet-close" type="button" aria-label="إغلاق">×</button></div><iframe id="store-frame" title="تفاصيل المتجر أو المنتج" src="about:blank" loading="eager" sandbox="allow-scripts allow-same-origin"></iframe></section></div>
+<div id="nav-panel-overlay" class="nav-panel-overlay" hidden></div><nav id="nav-panel" class="nav-panel" aria-label="القائمة" hidden><div class="nav-panel-head"><b>القائمة</b><button id="nav-panel-close" class="quiet-close" type="button" aria-label="إغلاق">×</button></div><div id="nav-panel-body" class="nav-panel-body"></div></nav>
+<script>
+(function(){
+  function ready(fn){if(document.readyState!=="loading"){fn()}else{document.addEventListener("DOMContentLoaded",fn)}}
+  ready(function(){
+    var burger=document.getElementById("nav-burger"),panel=document.getElementById("nav-panel"),overlay=document.getElementById("nav-panel-overlay"),pbody=document.getElementById("nav-panel-body"),closeBtn=document.getElementById("nav-panel-close");
+    if(!burger||!panel||!overlay||!pbody)return;
+    function build(){
+      pbody.replaceChildren();
+      var storeMode=document.body.classList.contains("store-mode");
+      var items=storeMode?Array.prototype.slice.call(document.querySelectorAll(".header-actions .header-icon-button")):Array.prototype.slice.call(document.querySelectorAll("#marketing-nav a"));
+      items.forEach(function(orig){
+        var c=orig.cloneNode(true);c.removeAttribute("id");
+        c.addEventListener("click",function(ev){close();if(orig.tagName==="A")return;ev.preventDefault();orig.click();});
+        pbody.appendChild(c);
+      });
+      return items.length;
+    }
+    function open(){build();panel.hidden=false;overlay.hidden=false;burger.setAttribute("aria-expanded","true");document.body.classList.add("lock-scroll");}
+    function close(){panel.hidden=true;overlay.hidden=true;burger.setAttribute("aria-expanded","false");document.body.classList.remove("lock-scroll");}
+    burger.addEventListener("click",function(){if(panel.hidden){open()}else{close()}});
+    overlay.addEventListener("click",close);
+    if(closeBtn)closeBtn.addEventListener("click",close);
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden)close();});
+  });
+})();
+</script>
 <script>
 (function(){try{if(!("IntersectionObserver"in window)||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
 var els=document.querySelectorAll(".marketing-view .feature-card,.marketing-view .plan-card,.marketing-view .shot,.marketing-view .section-intro,.marketing-view .workflow-steps article,.marketing-view .contact-card,.marketing-view .privacy-card,.marketing-view .app-block-head");
