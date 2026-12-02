@@ -7,12 +7,12 @@
   <meta name="theme-color" content="#f7f8fa"><meta name="description" content="Sales Express — نظام إدارة مبيعات ومخزون وفواتير متكامل.">
   <link rel="canonical" href="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/"><meta property="og:title" content="Sales Express"><meta property="og:description" content="نظام إدارة مبيعات ومخزون وفواتير متكامل."><meta property="og:image" content="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/assets/sales-express.png"><meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Sales Express | إدارة مبيعاتك بسهولة</title>
-  <link rel="icon" href="assets/sales-express.ico"><link rel="stylesheet" href="styles.css?v=20261203a"><style>
+  <link rel="icon" href="assets/sales-express.ico"><link rel="stylesheet" href="styles.css?v=20261203b"><style>
     .footer-inner{justify-content:flex-start}.cart-drawer[aria-hidden="true"]{visibility:hidden;pointer-events:none}.cart-drawer.open{visibility:visible}
     .store-mode .store-hero{min-height:230px;padding:27px 36px;background-image:linear-gradient(125deg,#17232d 0%,#263d4c 54%,#ba5527 160%);background-size:cover;background-position:center}.store-mode .store-hero-art{display:none}
     @media(max-width:620px){.store-mode .store-hero{min-height:210px;margin-top:12px;margin-bottom:18px;padding:21px 18px;background-position:center}.store-mode .store-hero h1{font-size:26px;margin:9px 0}.store-mode .store-hero p{font-size:10px;line-height:1.7;max-width:245px}.store-mode .store-hero .primary-link{min-height:36px;font-size:10px}.store-mode .store-promise{margin-top:9px}.footer-inner{justify-content:center;text-align:center}.footer-brand{text-align:right}}
   </style>
-  <script src="firebase-config.js" defer></script><script src="storefront.js?v=20261203a" defer></script><script src="stores.js?v=20261203a" defer></script>
+  <script src="firebase-config.js" defer></script><script src="storefront.js?v=20261203b" defer></script><script src="stores.js?v=20261203b" defer></script>
 </head>
 <body>
   <div id="loading" class="loading-screen" role="status" aria-live="polite"><span class="spinner"></span><span>نجهز لك التجربة...</span></div>
@@ -105,8 +105,9 @@
   </main>
 
   <main id="storefront-view" class="storefront-view" hidden>
-    <section class="store-hero wrap"><div class="store-hero-copy"><span class="eyebrow"><i></i><span id="store-hero-kicker">تسوق من متجرك المفضل</span></span><h1>اختيارات تستحق<br><em>أن تكون لك.</em></h1><p>تصفح المنتجات حسب القسم، افتح التفاصيل والصور، ثم أرسل طلبك للمتجر بسهولة.</p><a href="#products" class="primary-link">ابدأ التصفح <span>←</span></a><div class="store-promise"><span></span> طلبك يصل مباشرة إلى المتجر</div></div><img class="store-hero-art" src="assets/storefront-hero.svg" alt=""/></section>
-    <section id="store-info" class="store-info wrap" aria-label="معلومات المتجر" hidden></section>
+    <section id="store-profile" class="store-profile wrap" aria-label="ملف المتجر"><div class="sp-card"><div class="sp-banner" aria-hidden="true"><img id="sp-banner-img" alt="" hidden></div><div class="sp-body"><span class="sp-logo" id="sp-logo"></span><div class="sp-main"><span id="store-hero-kicker" hidden></span><h1 id="sp-name"></h1><p id="sp-sub"></p><div class="sp-stats" id="sp-stats"></div></div><div class="sp-actions" id="sp-actions"></div></div></div></section>
+    <div class="sp-toolbar wrap"><label class="sp-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.5 4.5"/></svg><input id="sp-search" type="search" placeholder="ابحث داخل المتجر بالاسم أو الكود" autocomplete="off"></label></div>
+    
     <nav id="quick-category-nav" class="quick-category-nav wrap" aria-label="التنقل السريع بين الأقسام"></nav>
     <section id="customer-orders" class="customer-orders wrap" hidden><div class="section-heading"><div><span class="eyebrow">متابعة مشترياتك</span><h2>طلباتي على هذا الجهاز</h2></div><button id="orders-close" class="quiet-close" type="button" aria-label="إخفاء الطلبات">×</button></div><div id="order-history-list" class="order-history-list"></div></section>
     <section class="products-section wrap" id="products"><div class="section-heading"><div><span class="eyebrow">تسوّق بسهولة</span><h2 id="section-title">كل منتجات المتجر</h2></div><span id="product-count" class="result-count"></span></div><div id="notice" class="notice" hidden></div><section id="product-grid" class="product-grid" aria-live="polite"></section><div id="empty-state" class="empty-state" hidden><div class="empty-art"><svg viewBox="0 0 100 100"><path d="M21 31h58l-5 48H26zM35 34a15 15 0 0 1 30 0"/><path d="M40 52h20"/></svg></div><h3>لا توجد منتجات في هذا القسم</h3><p>اختر قسمًا آخر أو جرّب البحث باسم المنتج.</p></div></section>
