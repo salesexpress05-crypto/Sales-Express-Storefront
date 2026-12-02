@@ -242,7 +242,7 @@ async function loadStore() {
     return;
   }
   try {
-    $("marketing-view").hidden = true; $("storefront-view").hidden = false;
+    $("marketing-view").remove(); $("storefront-view").hidden = false;
     $("store-search").hidden = false; $("marketing-nav").hidden = true; $("store-actions").hidden = false;
     const root = `storefrontPublic/${storeId}`;
     const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), read(`${root}/products`)]);
