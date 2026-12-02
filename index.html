@@ -8,12 +8,12 @@
   <meta name="theme-color" content="#f7f8fa"><meta name="description" content="Sales Express — نظام إدارة مبيعات ومخزون وفواتير متكامل.">
   <link rel="canonical" href="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/"><meta property="og:title" content="Sales Express"><meta property="og:description" content="نظام إدارة مبيعات ومخزون وفواتير متكامل."><meta property="og:image" content="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/assets/sales-express.png"><meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Sales Express | إدارة مبيعاتك بسهولة</title>
-  <link rel="icon" href="assets/sales-express.ico"><link rel="stylesheet" href="styles.css?v=20261203f"><style>
+  <link rel="icon" href="assets/sales-express.ico"><link rel="stylesheet" href="styles.css?v=20261203g"><style>
     .footer-inner{justify-content:flex-start}.cart-drawer[aria-hidden="true"]{visibility:hidden;pointer-events:none}.cart-drawer.open{visibility:visible}
     .store-mode .store-hero{min-height:230px;padding:27px 36px;background-image:linear-gradient(125deg,#17232d 0%,#263d4c 54%,#ba5527 160%);background-size:cover;background-position:center}.store-mode .store-hero-art{display:none}
     @media(max-width:620px){.store-mode .store-hero{min-height:210px;margin-top:12px;margin-bottom:18px;padding:21px 18px;background-position:center}.store-mode .store-hero h1{font-size:26px;margin:9px 0}.store-mode .store-hero p{font-size:10px;line-height:1.7;max-width:245px}.store-mode .store-hero .primary-link{min-height:36px;font-size:10px}.store-mode .store-promise{margin-top:9px}.footer-inner{justify-content:center;text-align:center}.footer-brand{text-align:right}}
   </style>
-  <script src="firebase-config.js" defer></script><script src="storefront.js?v=20261203f" defer></script><script src="stores.js?v=20261203f" defer></script>
+  <script src="firebase-config.js" defer></script><script src="storefront.js?v=20261203g" defer></script><script src="stores.js?v=20261203f" defer></script>
 </head>
 <body>
   <div id="loading" class="loading-screen" role="status" aria-live="polite" aria-label="جارٍ التحميل"><div class="load-skel"><i class="ls-bar"></i><i class="ls-hero"></i><span class="ls-grid"><i></i><i></i><i></i><i></i></span></div></div>
@@ -131,20 +131,58 @@
     function build(){
       pbody.replaceChildren();
       var storeMode=document.body.classList.contains("store-mode");
+      var ICONS={"#features":"M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z","#apps":"M7 4.5A2.5 2.5 0 0 1 9.5 2h5A2.5 2.5 0 0 1 17 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-5A2.5 2.5 0 0 1 7 19.5z M10.5 18.6h3","#stores":"M4 9l1.2-4.2A1.5 1.5 0 0 1 6.6 3.5h10.8a1.5 1.5 0 0 1 1.4 1.3L20 9 M4 9v10.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V9 M4 9h16 M9.5 21v-6h5v6","#workflow":"M6 5.5h.01 M6 12h.01 M6 18.5h.01 M10 5.5h8 M10 12h8 M10 18.5h8","#plans":"M4 11V5.5A1.5 1.5 0 0 1 5.5 4H11l9 9-7.5 7.5z M8 8.5h.01","#contact":"M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4.2 3.4a.6.6 0 0 1-.8-.5z","#privacy":"M12 3l7 2.6v5.2c0 4.6-3 7.7-7 9.2-4-1.5-7-4.6-7-9.2V5.6z M9 12l2.2 2.2L15.5 10","*":"M9 6l6 6-6 6"};
+      function svgTag(d){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"></path></svg>';}
       var items=storeMode?Array.prototype.slice.call(document.querySelectorAll(".header-actions .header-icon-button")):Array.prototype.slice.call(document.querySelectorAll("#marketing-nav a"));
       items.forEach(function(orig){
-        var c=orig.cloneNode(true);c.removeAttribute("id");
-        c.addEventListener("click",function(ev){close();if(orig.tagName==="A")return;ev.preventDefault();orig.click();});
-        pbody.appendChild(c);
+        var isA=orig.tagName==="A";
+        var el=document.createElement(isA?"a":"button");
+        if(isA)el.setAttribute("href",orig.getAttribute("href")||"#");else el.setAttribute("type","button");
+        var chip=document.createElement("i");chip.className="np-ic";
+        var osvg=orig.querySelector("svg");
+        if(osvg){chip.appendChild(osvg.cloneNode(true));}
+        else{var href=orig.getAttribute("href")||"";chip.innerHTML=svgTag(ICONS[href]||ICONS["*"]);}
+        el.appendChild(chip);
+        var os=orig.querySelector("span"),ob=orig.querySelector("b");
+        var badgeText=ob?ob.textContent.trim():"";
+        var labelText=os?os.textContent:(orig.getAttribute("aria-label")||orig.textContent||"");
+        if(os&&ob)labelText=os.textContent.replace(ob.textContent,"");
+        labelText=(labelText||"").trim()||(orig.getAttribute("aria-label")||"");
+        var lbl=document.createElement("span");lbl.textContent=labelText;el.appendChild(lbl);
+        if(badgeText&&badgeText!=="0"){var b=document.createElement("b");b.textContent=badgeText;el.appendChild(b);}
+        el.addEventListener("click",function(ev){close();if(isA)return;ev.preventDefault();orig.click();});
+        pbody.appendChild(el);
       });
       return items.length;
     }
-    function open(){build();panel.hidden=false;overlay.hidden=false;burger.setAttribute("aria-expanded","true");document.body.classList.add("lock-scroll");}
+    function open(){build();if(window.__seThemeApply)window.__seThemeApply();panel.hidden=false;overlay.hidden=false;burger.setAttribute("aria-expanded","true");document.body.classList.add("lock-scroll");}
     function close(){panel.hidden=true;overlay.hidden=true;burger.setAttribute("aria-expanded","false");document.body.classList.remove("lock-scroll");}
     burger.addEventListener("click",function(){if(panel.hidden){open()}else{close()}});
     overlay.addEventListener("click",close);
     if(closeBtn)closeBtn.addEventListener("click",close);
     document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden)close();});
+  });
+})();
+</script>
+<script>
+(function(){
+  function ready(fn){if(document.readyState!=="loading"){fn()}else{document.addEventListener("DOMContentLoaded",fn)}}
+  ready(function(){
+    var header=document.querySelector(".site-header"),band=document.querySelector(".hero-band");
+    if(!header||!band)return;
+    var ticking=false;
+    var panel=document.getElementById("nav-panel");
+    function apply(){
+      ticking=false;
+      var dark=!document.body.classList.contains("store-mode")&&band.getBoundingClientRect().bottom>90;
+      header.classList.toggle("theme-dark",dark);
+      if(panel)panel.classList.toggle("theme-dark",dark);
+    }
+    window.__seThemeApply=apply;
+    function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(apply);}}
+    window.addEventListener("scroll",onScroll,{passive:true});
+    window.addEventListener("resize",onScroll);
+    apply();setTimeout(apply,600);setTimeout(apply,2000);
   });
 })();
 </script>
