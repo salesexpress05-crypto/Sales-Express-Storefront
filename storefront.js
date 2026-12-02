@@ -212,7 +212,27 @@ async function submitCheckout(event) {
   finally { state.busy = false; button.disabled = false; button.textContent = "إرسال الطلب"; }
 }
 
+// Remember the last store that actually loaded so a mistyped or edited URL brings the
+// customer back to the same store instead of the marketing page or another store.
+const lastStoreKey = "sales-express-last-store";
+function readLastStore() {
+  try { const id = sessionStorage.getItem(lastStoreKey) || localStorage.getItem(lastStoreKey) || ""; return safeId.test(id) ? id : ""; } catch { return ""; }
+}
+function rememberStore(id) { try { sessionStorage.setItem(lastStoreKey, id); localStorage.setItem(lastStoreKey, id); } catch {} }
+function pinStoreUrl(id) {
+  try { history.replaceState(null, "", `${location.pathname}?store=${encodeURIComponent(id)}${location.hash}`); } catch {}
+}
+let storeFallbackUsed = false;
+function fallbackToLastStore() {
+  const last = readLastStore();
+  if (storeFallbackUsed || !last || last === storeId) return false;
+  storeFallbackUsed = true; storeId = last; pinStoreUrl(last);
+  return true;
+}
+
 async function loadStore() {
+  const hasStoreParam = new URLSearchParams(location.search).has("store");
+  if (!safeId.test(storeId || "") && hasStoreParam && fallbackToLastStore()) { state.restored = true; }
   if (!safeId.test(storeId || "")) {
     $("marketing-view").hidden = false; $("storefront-view").hidden = true;
     $("store-search").hidden = true; $("marketing-nav").hidden = false; $("store-actions").hidden = true;
@@ -235,13 +255,15 @@ async function loadStore() {
       return;
     }
     if (!settings || (Object.keys(settings).length === 0 && Object.keys(categoryData || {}).length === 0 && Object.keys(productData || {}).length === 0)) {
-      throw new Error("رابط المتجر غير صالح أو لم يعد متاحًا.");
+      const missing = new Error("رابط المتجر غير صالح أو لم يعد متاحًا."); missing.storeMissing = true; throw missing;
     }
+    rememberStore(storeId); pinStoreUrl(storeId);
     state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
     setBrand(); renderCategories(); renderProducts(); renderCart();
     if (state.products.length === 0) { $("notice").hidden = false; text($("notice"), "لا توجد منتجات معروضة حاليًا. عد لاحقًا لاكتشاف الجديد."); }
   } catch (error) {
+    if (error.storeMissing && fallbackToLastStore()) { return loadStore(); }
     $("notice").hidden = false; text($("notice"), `${error.message} قد يحتاج مالك المتجر إلى تفعيل قواعد القراءة العامة لكتالوج العرض فقط.`);
   } finally { finishInitialLoading(); }
 }
