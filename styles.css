@@ -415,3 +415,11 @@ body::after{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;
   .footer-bottom{justify-content:center;text-align:center;gap:8px}
   :root:root .app-brand small{display:none}
 }
+
+/* ===== v5.4: store social links ===== */
+:root:root .sp-btn.sp-social{gap:8px}
+:root:root .sp-btn.sp-social svg{width:17px;height:17px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:root:root .sp-social-instagram svg{stroke:#c13584}
+:root:root .sp-social-facebook svg{stroke:#1877f2}
+:root:root .sp-social-whatsapp svg{stroke:#1daa52}
+:root:root .sp-social-x svg{stroke:#222}
