@@ -59,3 +59,13 @@
 .primary-link:active,.primary-button:active:not(:disabled),.add-cart:active,.detail-add-button:active{transform:translateY(1px);background:#a94013!important;box-shadow:none}
 .store-mode .quick-category-chip.active,.store-mode .quick-category-chip.active:hover{background:#df642c;border-color:#df642c;color:#fff}
 .frame-fallback{min-height:50vh;display:grid;place-content:center;text-align:center;padding:30px;color:#52616b}.frame-fallback-title{font-size:18px;margin:0 0 8px;color:#2d3c46}.frame-fallback-copy{max-width:340px;margin:0;line-height:1.8;font-size:12px;color:#77838d}
+
+/* privacy policy */
+.privacy-section{padding:56px 0 24px;scroll-margin-top:90px}
+.privacy-card{max-width:820px;margin:0 auto;background:#fff;border:1px solid rgba(23,35,45,.1);border-radius:22px;padding:34px 30px;box-shadow:0 10px 30px rgba(23,35,45,.06)}
+.privacy-card h2{margin:8px 0 4px;font-size:30px}.privacy-card h3{margin:22px 0 6px;font-size:17px}
+.privacy-card p{line-height:1.9;color:#43515c;margin:0}.privacy-card a{color:#ba5527;font-weight:700}
+.privacy-updated{font-size:13px;color:#7b8791!important}
+.footer-privacy{margin-inline-start:auto;font-size:13px;color:inherit;opacity:.8;text-decoration:underline}
+html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:620px){.privacy-card{padding:24px 18px}.privacy-card h2{font-size:24px}}
