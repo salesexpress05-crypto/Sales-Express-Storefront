@@ -1,4 +1,13 @@
 const $ = (id) => document.getElementById(id);
+const SOCIAL_ICONS = {
+  instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><path d="M17.5 6.5h.01"></path></svg>',
+  facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5h-2A3.5 3.5 0 0 0 10 8v2.5H7.5v3H10V21h3v-7.5h2.4l.6-3H13V8a.5.5 0 0 1 .5-.5h2z"></path></svg>',
+  whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6Z"></path><path d="M9 8.5c.6 2.6 2 4 4.5 4.8l1-1.2 2 .9c-.2 1.3-1.3 2.1-2.5 2-3.8-.4-6.6-3.1-7.2-6.8-.2-1.2.7-2.4 2-2.5l.8 2z"></path></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20M4 4h5l11 16h-5z"></path></svg>'
+};
+const SOCIAL_PLATFORMS = [["instagram", "انستجرام"], ["facebook", "فيسبوك"], ["whatsapp", "واتساب"], ["x", "إكس"]];
+function safeSocialUrl(value) { try { const url = new URL(String(value || "").trim()); return url.protocol === "https:" ? url.href : ""; } catch { return ""; } }
+
 const firebaseDatabaseUrl = window.firebaseDatabaseUrl;
 let storeId = new URLSearchParams(location.search).get("store") || "";
 // New storefront addresses are opaque random keys. The second form only preserves
@@ -258,6 +267,14 @@ function renderStoreInfo() {
     try { if (navigator.share) { await navigator.share(data); return; } await navigator.clipboard.writeText(location.href); share.textContent = "تم نسخ الرابط"; setTimeout(() => { share.textContent = "مشاركة"; }, 1800); } catch (e) { /* cancelled */ }
   });
   btn(share, "مشاركة");
+  const social = st.social && typeof st.social === "object" ? st.social : {};
+  SOCIAL_PLATFORMS.forEach(([key, label]) => {
+    const url = safeSocialUrl(social[key]);
+    if (!url) return;
+    const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    const el = btn(a, label, "sp-social sp-social-" + key);
+    el.insertAdjacentHTML("afterbegin", SOCIAL_ICONS[key]);
+  });
   const go = document.createElement("a"); go.href = "#products"; btn(go, "ابدأ التسوق ←", "accent");
   const sp = $("sp-search"), hs = $("search-input");
   if (sp && hs && !sp.dataset.bound) {
