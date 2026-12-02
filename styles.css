@@ -423,3 +423,53 @@ body::after{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;
 :root:root .sp-social-facebook svg{stroke:#1877f2}
 :root:root .sp-social-whatsapp svg{stroke:#1daa52}
 :root:root .sp-social-x svg{stroke:#222}
+
+/* ===== v5.5: theme-adaptive marketing header (dark glass over dark hero) ===== */
+:root:root .site-header{transition:background .35s ease,box-shadow .35s ease,border-color .35s ease}
+:root:root .site-header.theme-dark{
+  background:linear-gradient(158deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.06) 30%,rgba(255,255,255,0) 55%) padding-box,linear-gradient(rgba(18,26,36,.55),rgba(18,26,36,.55)) padding-box,linear-gradient(155deg,rgba(255,255,255,.45),rgba(255,255,255,.14) 35%,rgba(255,255,255,.28)) border-box;
+  box-shadow:0 16px 48px rgba(8,14,22,.35),inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 0 rgba(255,255,255,.06)}
+:root:root .site-header.theme-dark .app-brand small{color:rgba(235,242,248,.62)}
+:root:root .site-header.theme-dark .top-links a{color:#dde7ef}
+:root:root .site-header.theme-dark .top-links a:hover{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
+:root:root .site-header.theme-dark .nav-burger{color:#e6edf4;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+:root:root .site-header.theme-dark .nav-burger:hover{background:rgba(255,255,255,.18)}
+:root:root .site-header.theme-dark .header-icon-button{color:#e6edf4;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.1)}
+:root:root .site-header.theme-dark .header-icon-button:hover{background:rgba(255,255,255,.18)}
+
+
+/* ===== v5.5b: full-width Liquid Glass nav sheet ===== */
+:root:root .nav-panel{top:80px;left:12px;right:12px;width:auto;padding:16px 14px 14px;border-radius:26px;transition:background .35s ease,box-shadow .35s ease}
+:root:root .nav-panel-head{padding:2px 4px 12px;font-size:15px;font-weight:800;color:#23303b;align-items:center}
+:root:root .nav-panel .quiet-close{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.85);color:#3d4a55;font-size:19px;line-height:1;cursor:pointer;transition:background .2s ease,transform .38s var(--lg-spring)}
+:root:root .nav-panel .quiet-close:hover{background:rgba(255,255,255,.62);color:#c45222}
+:root:root .nav-panel .quiet-close:active{transform:scale(.92)}
+:root:root .nav-panel-body{gap:6px}
+:root:root .nav-panel-body a,:root:root .nav-panel-body button{min-height:54px;padding:0 12px;border-radius:16px;gap:12px;transition:background .2s ease,color .2s ease,transform .38s var(--lg-spring)}
+:root:root .nav-panel-body a:active,:root:root .nav-panel-body button:active{transform:scale(.985);background:rgba(255,255,255,.7)}
+:root:root .nav-panel-body i.np-ic{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 36px;border-radius:999px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+:root:root .nav-panel.theme-dark{background:linear-gradient(158deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.06) 30%,rgba(255,255,255,0) 55%) padding-box,linear-gradient(rgba(15,23,33,.78),rgba(15,23,33,.78)) padding-box,linear-gradient(155deg,rgba(255,255,255,.45),rgba(255,255,255,.14) 35%,rgba(255,255,255,.28)) border-box;box-shadow:0 26px 64px rgba(5,10,18,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+:root:root .nav-panel.theme-dark .nav-panel-head{color:#eef4f9}
+:root:root .nav-panel.theme-dark .quiet-close{color:#e6edf4;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+:root:root .nav-panel.theme-dark .quiet-close:hover{background:rgba(255,255,255,.18);color:#fff}
+:root:root .nav-panel.theme-dark .nav-panel-body a,:root:root .nav-panel.theme-dark .nav-panel-body button{color:#e9f0f6}
+:root:root .nav-panel.theme-dark .nav-panel-body a:hover,:root:root .nav-panel.theme-dark .nav-panel-body button:hover{background:rgba(255,255,255,.13);color:#fff}
+:root:root .nav-panel.theme-dark .nav-panel-body a:active,:root:root .nav-panel.theme-dark .nav-panel-body button:active{background:rgba(255,255,255,.2)}
+:root:root .nav-panel.theme-dark .nav-panel-body svg{color:#f28a52}
+:root:root .nav-panel.theme-dark .nav-panel-body i.np-ic{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+:root:root .nav-panel.theme-dark .nav-panel-body b{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.24);color:#cfd9e2}
+
+/* v5.5c: nav sheet row hardening */
+:root:root .nav-panel-body{overflow:hidden}
+:root:root .nav-panel-body a,:root:root .nav-panel-body button{box-sizing:border-box;overflow:hidden}
+:root:root .nav-panel-body i.np-ic svg{width:18px;height:18px;flex:none;display:block}
+
+/* v5.5d: dark hero band extends under the floating header */
+.hero-band{margin-top:-84px;padding-top:84px}
+@media(max-width:620px){.hero-band{margin-top:-72px;padding-top:72px}}
+
+/* v5.5e: cancellation reason in order history */
+.history-note{margin:4px 0 0;font-size:10px;line-height:1.7;color:#b43f34}
+
+/* v5.5f: stronger paint under the nav sheet */
+:root:root .nav-panel{background:var(--lg-sheen) padding-box,linear-gradient(rgba(255,255,255,.94),rgba(255,255,255,.94)) padding-box,var(--lg-edge) border-box}
