@@ -230,6 +230,23 @@ function fallbackToLastStore() {
   return true;
 }
 
+function renderStoreInfo() {
+  const box = document.getElementById("store-info"); if (!box) return;
+  const st = state.settings || {}; box.textContent = "";
+  const add = (label, node) => { const d = document.createElement("div"); d.className = "si-item"; const l = document.createElement("small"); l.textContent = label; d.append(l, node); box.append(d); };
+  const txt = (t) => { const b = document.createElement("strong"); b.textContent = t; return b; };
+  add("المنتجات", txt(String(state.products.length)));
+  if (state.categories.length) add("الأقسام", txt(String(state.categories.length)));
+  const phone = typeof st.phoneNumber === "string" ? st.phoneNumber.trim() : "";
+  if (/^[0-9+\s-]{6,20}$/.test(phone)) { const a = document.createElement("a"); a.href = "tel:" + phone.replace(/[\s-]/g, ""); a.textContent = phone; a.className = "si-link"; add("اتصال بالمتجر", a); }
+  const addr = typeof st.address === "string" ? st.address.trim().slice(0, 200) : "";
+  if (addr) {
+    if (/^https:\/\/(www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com)/i.test(addr)) { const a = document.createElement("a"); a.href = addr; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "فتح الموقع على الخريطة"; a.className = "si-link"; add("العنوان", a); }
+    else if (!/^https?:/i.test(addr)) add("العنوان", txt(addr));
+  }
+  box.hidden = !box.childNodes.length;
+}
+
 async function loadStore() {
   const hasStoreParam = new URLSearchParams(location.search).has("store");
   if (!safeId.test(storeId || "") && hasStoreParam && fallbackToLastStore()) { state.restored = true; }
@@ -260,6 +277,7 @@ async function loadStore() {
     rememberStore(storeId); pinStoreUrl(storeId);
     state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
+    try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
     setBrand(); renderCategories(); renderProducts(); renderCart();
     if (state.products.length === 0) { $("notice").hidden = false; text($("notice"), "لا توجد منتجات معروضة حاليًا. عد لاحقًا لاكتشاف الجديد."); }
   } catch (error) {
