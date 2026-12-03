@@ -13,7 +13,7 @@ let storeId = new URLSearchParams(location.search).get("store") || "";
 // New storefront addresses are opaque random keys. The second form only preserves
 // pre-migration merchant links until their owner opens Storefront Settings once.
 const safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/;
-const state = { settings: {}, categories: [], products: [], cart: new Map(), activeCategory: "all", busy: false, framePayload: null };
+const state = { settings: {}, categories: [], products: [], cart: new Map(), activeCategory: "all", busy: false, framePayload: null, returnPhotos: [] };
 let framePayloadRetry = 0;
 let initialLoadingFinished = false;
 const ordersStorageKey = () => `sales-express-orders:${storeId}`;
@@ -89,6 +89,222 @@ function renderOrderHistory() {
     if (order.status === "New") { const cancel = document.createElement("button"); cancel.className = "cancel-order"; cancel.type = "button"; cancel.textContent = "إلغاء الطلب"; cancel.addEventListener("click", async () => { cancel.disabled = true; try { await cancelOrder(order); } catch (error) { cancel.disabled = false; alert(error.message); } }); card.append(cancel); }
     host.append(card);
   }
+}
+
+// ===== Returns (storefrontReturns shared contract) =====
+const returnsStorageKey = () => `sales-express-returns:${storeId}`;
+function readReturnsHistory() { try { const data = JSON.parse(localStorage.getItem(returnsStorageKey()) || "[]"); return Array.isArray(data) ? data : []; } catch { return []; } }
+function saveReturnsHistory(items) { try { localStorage.setItem(returnsStorageKey(), JSON.stringify(items.slice(0, 30))); } catch {} }
+function activeReturnPolicy() {
+  const p = state.settings && state.settings.returnPolicy;
+  if (!p || p.enabled !== true) return null;
+  const days = Number(p.days);
+  return { days: Number.isFinite(days) ? Math.min(365, Math.max(1, Math.floor(days))) : 14, conditions: String(p.conditions || "").slice(0, 1000), allowPartial: p.allowPartial === true };
+}
+const MAX_RETURNS_PER_ORDER = 5;
+function eligibleReturnOrders(policy) {
+  const now = Date.now(); const windowMs = policy.days * 86400000;
+  const filedCounts = {};
+  for (const r of readReturnsHistory()) filedCounts[r.orderId] = (filedCounts[r.orderId] || 0) + 1;
+  return readOrderHistory().filter((o) => o.status === "Delivered" && (filedCounts[o.id] || 0) < MAX_RETURNS_PER_ORDER && typeof o.phone === "string" && o.phone.length > 0 && Array.isArray(o.items) && o.items.length > 0 && Number.isFinite(new Date(o.createdAtUtc).getTime()) && (now - new Date(o.createdAtUtc).getTime()) <= windowMs);
+}
+const RETURN_STATUS_LABELS = { New: "قيد المراجعة", Approved: "تمت الموافقة على الإرجاع", Rejected: "تم رفض الإرجاع", Received: "تم استلام المرتجع", Refunded: "تم رد المبلغ" };
+function renderReturnsHistory() {
+  const host = $("returns-history-list"); if (!host) return;
+  const returns = readReturnsHistory(); $("customer-returns").hidden = returns.length === 0;
+  host.replaceChildren();
+  for (const ret of returns) {
+    const card = document.createElement("article"); card.className = "history-card";
+    const details = document.createElement("div");
+    const heading = document.createElement("strong"); heading.textContent = `إرجاع ${ret.code}`;
+    const meta = document.createElement("p"); meta.textContent = `${new Date(ret.createdUtc).toLocaleString("ar-EG")} · طلب ${String(ret.orderId).slice(-7)}`;
+    const status = document.createElement("span");
+    const done = ret.status === "Approved" || ret.status === "Received" || ret.status === "Refunded";
+    status.className = `history-status ${ret.status === "Rejected" ? "cancelled" : done ? "done" : "pending"}`;
+    status.textContent = RETURN_STATUS_LABELS[ret.status] || "قيد المراجعة";
+    details.append(heading, meta, status);
+    if (ret.storeNote) { const note = document.createElement("p"); note.className = "history-note"; note.textContent = `ملاحظة المتجر: ${ret.storeNote}`; details.append(note); }
+    card.append(details); host.append(card);
+  }
+}
+async function refreshReturnStatuses() {
+  if (!safeId.test(storeId || "")) return;
+  const returns = readReturnsHistory(); if (returns.length === 0) return;
+  let changed = false;
+  await Promise.all(returns.map(async (ret) => {
+    try {
+      const status = await read(`storefrontReturnStatus/${storeId}/${encodeURIComponent(ret.id)}`);
+      if (status && typeof status.status === "string" && ret.status !== status.status) { ret.status = status.status; changed = true; }
+      if (status && typeof status.storeNote === "string" && ret.storeNote !== status.storeNote) { ret.storeNote = status.storeNote; changed = true; }
+    } catch { /* keep the local copy when offline */ }
+  }));
+  if (changed) saveReturnsHistory(returns);
+  renderReturnsHistory();
+}
+const MAX_RETURN_PHOTOS = 3;
+function renderReturnPhotos() {
+  const list = $("returns-photos-list"); list.replaceChildren();
+  state.returnPhotos.forEach((photo, index) => {
+    const item = document.createElement("div"); item.className = "returns-photo";
+    const img = document.createElement("img"); img.src = "data:image/jpeg;base64," + photo; img.alt = `صورة المنتج ${index + 1}`;
+    const remove = document.createElement("button"); remove.type = "button"; remove.className = "returns-photo-remove"; remove.setAttribute("aria-label", "إزالة الصورة"); remove.textContent = "×";
+    remove.addEventListener("click", () => { state.returnPhotos.splice(index, 1); renderReturnPhotos(); });
+    item.append(img, remove); list.append(item);
+  });
+  $("returns-photo-add").hidden = state.returnPhotos.length >= MAX_RETURN_PHOTOS;
+}
+function canvasToJpegBase64(source, width, height, maxSide, quality) {
+  const scale = Math.min(1, maxSide / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", quality).split(",")[1] || "";
+}
+async function processReturnPhoto(file) {
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("تعذرت قراءة الصورة."));
+    reader.readAsDataURL(file);
+  });
+  const image = await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("الملف ليس صورة صالحة."));
+    img.src = dataUrl;
+  });
+  const attempts = [[800, 0.6], [640, 0.5], [480, 0.45]];
+  for (const [maxSide, quality] of attempts) {
+    const base64 = canvasToJpegBase64(image, image.naturalWidth, image.naturalHeight, maxSide, quality);
+    if (base64.length >= 100 && base64.length <= 150000) return base64;
+  }
+  throw new Error("تعذر ضغط إحدى الصور بالشكل المطلوب. جرّب صورة أوضح وأصغر.");
+}
+async function handleReturnPhotoFiles(files) {
+  const message = $("returns-message");
+  for (const file of Array.from(files || [])) {
+    if (state.returnPhotos.length >= MAX_RETURN_PHOTOS) break;
+    if (!file || !String(file.type || "").startsWith("image/")) continue;
+    try {
+      const base64 = await processReturnPhoto(file);
+      state.returnPhotos.push(base64);
+    } catch (error) {
+      message.className = "form-message error"; text(message, error.message || "تعذر تجهيز الصورة.");
+    }
+  }
+  $("returns-photos-input").value = "";
+  renderReturnPhotos();
+}
+function openReturns() {
+  const policy = activeReturnPolicy(); if (!policy) return;
+  const message = $("returns-message"); message.className = "form-message"; text(message, "");
+  const policyLine = $("returns-policy");
+  policyLine.textContent = `سياسة الإرجاع: خلال ${policy.days} يوم من تاريخ الطلب.${policy.conditions ? " " + policy.conditions : ""}`;
+  const select = $("returns-order");
+  const orders = eligibleReturnOrders(policy);
+  select.replaceChildren();
+  for (const order of orders) {
+    const option = document.createElement("option");
+    option.value = order.id;
+    option.textContent = `طلب ${order.id.slice(-7)} — ${new Date(order.createdAtUtc).toLocaleDateString("ar-EG")} — ${money(order.total)}`;
+    select.appendChild(option);
+  }
+  $("returns-form").hidden = orders.length === 0;
+  $("returns-empty").hidden = orders.length !== 0;
+  state.returnPhotos = []; renderReturnPhotos();
+  renderReturnItems(policy);
+  const first = orders[0];
+  if (first) { $("returns-phone").value = ""; $("returns-name").value = ""; }
+  $("returns-overlay").hidden = false; $("returns-modal").classList.add("open"); $("returns-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll");
+}
+function closeReturns() { $("returns-overlay").hidden = true; $("returns-modal").classList.remove("open"); $("returns-modal").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
+function selectedReturnOrder() { const id = $("returns-order").value; return readOrderHistory().find((o) => o.id === id) || null; }
+function renderReturnItems(policy) {
+  const host = $("returns-items"); host.replaceChildren();
+  const order = selectedReturnOrder(); if (!order) return;
+  if (!policy.allowPartial) {
+    const note = document.createElement("p"); note.className = "modal-summary"; note.textContent = `سيُرجَّع الطلب كاملًا (${order.itemCount} صنف).`; host.append(note); return;
+  }
+  for (const item of order.items) {
+    const row = document.createElement("label"); row.className = "returns-item";
+    const check = document.createElement("input"); check.type = "checkbox"; check.dataset.code = item.code; check.checked = true;
+    const name = document.createElement("span"); name.className = "returns-item-name"; name.textContent = item.name || item.code;
+    const qty = document.createElement("input"); qty.type = "number"; qty.min = "1"; qty.max = String(item.quantity); qty.value = String(item.quantity); qty.className = "returns-item-qty"; qty.setAttribute("aria-label", "الكمية");
+    row.append(check, name, qty); host.append(row);
+  }
+}
+async function submitReturns(event) {
+  event.preventDefault(); if (state.busy) return;
+  const policy = activeReturnPolicy(); if (!policy) return;
+  const button = $("returns-submit"); const message = $("returns-message");
+  const order = selectedReturnOrder();
+  const fail = (msg) => { message.className = "form-message error"; text(message, msg); };
+  if (!order) return fail("اختر الطلب الذي تريد إرجاعه.");
+  if ((Date.now() - new Date(order.createdAtUtc).getTime()) > policy.days * 86400000) return fail(`انتهت مدة الإرجاع (${policy.days} يوم) لهذا الطلب.`);
+  const phone = String($("returns-phone").value || "").trim();
+  if (!phone) return fail("اكتب رقم هاتفك.");
+  if (phone !== String(order.phone || "").trim()) return fail("رقم الهاتف لا يطابق الرقم المسجل على هذا الطلب.");
+  const customerName = String($("returns-name").value || "").trim();
+  if (!customerName) return fail("اكتب اسمك.");
+  const reason = String($("returns-reason").value || "").trim();
+  if (!reason) return fail("اكتب سبب الإرجاع.");
+  if (reason.length > 500) return fail("سبب الإرجاع طويل جدًا (500 حرف كحد أقصى).");
+  if (state.returnPhotos.length < 1) return fail("أضف صورة واحدة على الأقل توضح حالة المنتج.");
+  let items;
+  if (policy.allowPartial) {
+    items = [];
+    $("returns-items").querySelectorAll("input[type=checkbox]").forEach((check) => {
+      if (!check.checked) return;
+      const ordered = order.items.find((i) => i.code === check.dataset.code);
+      const qtyInput = check.parentElement.querySelector(".returns-item-qty");
+      const quantity = Math.floor(Number(qtyInput.value));
+      if (!ordered || !Number.isFinite(quantity)) return;
+      if (quantity < 1 || quantity > ordered.quantity) { items = null; return; }
+      items.push({ code: ordered.code, name: String(ordered.name || ordered.code).slice(0, 200), quantity });
+    });
+    if (items === null) return fail("الكمية المطلوب إرجاعها أكبر من الكمية المطلوبة.");
+    if (items.length === 0) return fail("اختر صنفًا واحدًا على الأقل للإرجاع.");
+  } else {
+    items = order.items.map((i) => ({ code: i.code, name: String(i.name || i.code).slice(0, 200), quantity: i.quantity }));
+  }
+  const code = "R-" + Array.from(crypto.getRandomValues(new Uint8Array(4))).map((b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("").slice(0, 6);
+  const nowUtc = new Date().toISOString();
+  const photos = {}; state.returnPhotos.slice(0, MAX_RETURN_PHOTOS).forEach((photo, index) => { photos[String(index + 1)] = photo; });
+  const payload = { code, orderId: order.id, orderPhone: phone, customerName: customerName.slice(0, 100), items, reason: reason.slice(0, 500), photos, status: "New", createdUtc: nowUtc, updatedUtc: nowUtc, storeNote: "" };
+  state.busy = true; button.disabled = true; button.innerHTML = '<span class="spinner"></span> جارٍ إرسال طلب الإرجاع'; message.className = "form-message"; text(message, "");
+  try {
+    let savedKey = null;
+    for (let slot = 1; slot <= MAX_RETURNS_PER_ORDER; slot++) {
+      const retKey = `${order.id}_${slot}`;
+      const response = await fetch(dbUrl(`storefrontReturns/${storeId}/${encodeURIComponent(retKey)}`), { method: "PUT", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(payload), cache: "no-store" });
+      if (response.ok) { savedKey = retKey; break; }
+      if (response.status !== 401 && response.status !== 403) throw new Error("تعذر إرسال طلب الإرجاع. حاول مرة أخرى لاحقًا.");
+    }
+    if (!savedKey) throw new Error("لا يمكن إرسال طلب إرجاع لهذا الطلب. تأكد أن الطلب تم تسليمه وأن البيانات مطابقة، وأنك لم تتجاوز الحد الأقصى (5 طلبات إرجاع لكل طلب).");
+    const returns = readReturnsHistory(); returns.unshift({ id: savedKey, code, orderId: order.id, status: "New", createdUtc: nowUtc, storeNote: "" }); saveReturnsHistory(returns); renderReturnsHistory();
+    message.className = "form-message success"; text(message, `تم إرسال طلب الإرجاع رقم ${code}. تابع حالته من «طلبات الإرجاع».`);
+    setTimeout(closeReturns, 2800);
+  } catch (error) { fail(error.message || "تعذر إرسال طلب الإرجاع."); }
+  finally { state.busy = false; button.disabled = false; button.textContent = "إرسال طلب الإرجاع"; }
+}
+function setupReturns() {
+  const btn = $("returns-open"); if (!btn) return;
+  const policy = activeReturnPolicy();
+  btn.hidden = !policy;
+  renderReturnsHistory();
+  if (!policy) return;
+  refreshReturnStatuses();
+  if (state.returnsBound) return;
+  state.returnsBound = true;
+  btn.addEventListener("click", () => { openReturns(); });
+  $("returns-close").addEventListener("click", closeReturns);
+  $("returns-overlay").addEventListener("click", closeReturns);
+  $("returns-order").addEventListener("change", () => renderReturnItems(activeReturnPolicy() || { allowPartial: false }));
+  $("returns-form").addEventListener("submit", submitReturns);
+  $("returns-photo-add").addEventListener("click", () => { $("returns-photos-input").click(); });
+  $("returns-photos-input").addEventListener("change", (event) => { handleReturnPhotoFiles(event.target.files); });
+  renderReturnPhotos();
 }
 function text(element, value) { element.textContent = value ?? ""; }
 function money(value) { return `${Number(value || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 })} ج.م`; }
@@ -217,7 +433,7 @@ async function submitCheckout(event) {
   try {
     const createdAtUtc = new Date().toISOString();
     const result = await createOrder({ customerName: String(form.get("customerName")).trim(), phone: String(form.get("phone")).trim(), address: String(form.get("address")).trim(), notes: String(form.get("notes") || "").trim(), items, status: "New", createdAtUtc, cancelToken });
-    const history = readOrderHistory(); history.unshift({ id: result.name, cancelToken, createdAtUtc, itemCount: entries.length, total, status: "New" }); saveOrderHistory(history); renderOrderHistory();
+    const history = readOrderHistory(); history.unshift({ id: result.name, cancelToken, createdAtUtc, itemCount: entries.length, total, status: "New", phone: String(form.get("phone")).trim(), items: entries.map(({ code, quantity }) => ({ code, name: state.cart.get(code).product.name, quantity })) }); saveOrderHistory(history); renderOrderHistory();
     state.cart.clear(); renderCart(); formElement.reset(); message.className = "form-message success"; text(message, "تم استلام طلبك. يمكنك متابعة الطلب أو إلغاؤه من «طلباتي» ما دام قيد المراجعة.");
     setTimeout(closeCheckout, 2800);
   } catch (error) { message.className = "form-message error"; text(message, error.message || "تعذر إرسال الطلب. حاول مرة أخرى."); }
@@ -287,6 +503,33 @@ function renderStoreInfo() {
   }
 }
 
+const STORE_STATUS_CONTENT = {
+  suspended: {
+    title: "المتجر موقوف مؤقتًا",
+    message: "أوقفت الإدارة هذا المتجر مؤقتًا. لا يمكن تصفح المنتجات أو إتمام الطلبات أو طلب الإرجاع في الوقت الحالي. يُرجى المحاولة مرة أخرى لاحقًا.",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.2v5.6M14.5 9.2v5.6"></path></svg>'
+  },
+  banned: {
+    title: "المتجر غير متاح",
+    message: "هذا المتجر لم يعد متاحًا على منصة Sales Express. لا يمكن تصفح المنتجات أو إتمام الطلبات أو طلب الإرجاع. إن كنت صاحب المتجر، يُرجى التواصل مع الإدارة.",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.6v5.2c0 4.6-3 7.7-7 9.2-4-1.5-7-4.6-7-9.2V5.6z"></path><path d="M9.3 9.3l5.4 5.4M14.7 9.3l-5.4 5.4"></path></svg>'
+  }
+};
+function showStoreStatusScreen(status, storeName) {
+  const content = STORE_STATUS_CONTENT[status]; if (!content) return;
+  const screen = $("store-status-screen");
+  screen.dataset.status = status;
+  $("status-icon").innerHTML = content.icon;
+  text($("status-title"), content.title);
+  text($("status-message"), content.message);
+  const pill = screen.querySelector(".status-store");
+  const name = String(storeName || "").trim();
+  pill.hidden = !name;
+  text($("status-store-name"), name);
+  screen.hidden = false;
+  document.body.classList.add("lock-scroll");
+  document.title = `${content.title} | Sales Express`;
+}
 async function loadStore() {
   const hasStoreParam = new URLSearchParams(location.search).has("store");
   if (!safeId.test(storeId || "") && hasStoreParam && fallbackToLastStore()) { state.restored = true; }
@@ -301,6 +544,15 @@ async function loadStore() {
   try {
     $("marketing-view").remove(); $("storefront-view").hidden = false;
     $("store-search").hidden = false; $("marketing-nav").hidden = true; $("store-actions").hidden = false;
+    let storeStatus = null;
+    try { storeStatus = await read(`storefrontDirectory/${storeId}/status`); } catch (e) { storeStatus = null; }
+    if (storeStatus === "suspended" || storeStatus === "banned") {
+      let statusStoreName = "";
+      try { const info = await read(`storefrontPublic/${storeId}/settings`); statusStoreName = info && typeof info.storeName === "string" ? info.storeName.trim() : ""; } catch (e) { statusStoreName = ""; }
+      showStoreStatusScreen(storeStatus, statusStoreName);
+      finishInitialLoading();
+      return;
+    }
     const root = `storefrontPublic/${storeId}`;
     const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), read(`${root}/products`)]);
     state.settings = settings || {};
@@ -319,6 +571,7 @@ async function loadStore() {
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
     setBrand(); renderCategories(); renderProducts(); renderCart();
+    try { setupReturns(); } catch (e) { /* returns are optional */ }
     if (state.products.length === 0) { $("notice").hidden = false; text($("notice"), "لا توجد منتجات معروضة حاليًا. عد لاحقًا لاكتشاف الجديد."); }
   } catch (error) {
     if (error.storeMissing && fallbackToLastStore()) { return loadStore(); }
@@ -346,4 +599,4 @@ window.addEventListener("message", (event) => {
 });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeCart(); closeCheckout(); closeFrame(); $("category-panel").hidden = true; } });
 loadStore();
-if (safeId.test(storeId || "")) { renderOrderHistory(); refreshOrderStatuses(); }
+if (safeId.test(storeId || "")) { renderOrderHistory(); refreshOrderStatuses(); setupReturns(); }
