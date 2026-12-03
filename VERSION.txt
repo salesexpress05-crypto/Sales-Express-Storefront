@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.30 (20261204b1)
+version: v5.31 (20261204b2)
 updated: 2026-12-04
-notes: stage 1 app-style stores screen (shell, sticky search, category chips, 2-up store cards)
+notes: app-mode hides marketing chrome on both breakpoints, single store counter, app-style store cards
