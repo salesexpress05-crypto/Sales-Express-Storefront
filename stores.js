@@ -5,6 +5,32 @@
   var catSel = document.getElementById("stores-cat"), sortSel = document.getElementById("stores-sort"), countEl = document.getElementById("stores-count"), reset = document.getElementById("stores-reset");
   var areaSel = document.getElementById("stores-area");
   var chipsEl = document.getElementById("stores-chips");
+  var recentEl = document.getElementById("stores-recent");
+  var RECENT_KEY = "sales-express-recent-stores";
+  function readRecentStores() {
+    try {
+      var data = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+      if (!Array.isArray(data)) return [];
+      return data.filter(function (r) { return r && safeId.test(String(r.k || "")) && typeof r.n === "string" && r.n.trim(); }).slice(0, 8);
+    } catch (e) { return []; }
+  }
+  function renderRecentStores() {
+    if (!recentEl) return;
+    var rows = readRecentStores();
+    recentEl.textContent = "";
+    if (!rows.length) { recentEl.hidden = true; return; }
+    recentEl.hidden = false;
+    recentEl.append(el("span", "stores-recent-label", "زرتها مؤخرًا"));
+    var list = el("div", "stores-recent-list");
+    rows.forEach(function (r) {
+      var a = el("a", "stores-recent-chip", r.n.trim().slice(0, 40));
+      a.href = "?store=" + encodeURIComponent(r.k);
+      list.append(a);
+    });
+    var clear = el("button", "stores-recent-clear", "مسح"); clear.type = "button";
+    clear.addEventListener("click", function () { try { localStorage.removeItem(RECENT_KEY); } catch (e) {} renderRecentStores(); });
+    recentEl.append(list, clear);
+  }
   function arCount(n) { if (n === 1) return "متجر واحد"; if (n === 2) return "متجران"; if (n >= 3 && n <= 10) return n + " متاجر"; return n + " متجرًا"; }
   var safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/, imgOk = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
   var PAGE = 24, items = [], lastKey = null, done = false, loading = false, started = false, failed = false;
@@ -48,6 +74,7 @@
     if (safeLogo(s.logo)) { var i = document.createElement("img"); i.src = s.logo; i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
     var meta = el("div", "store-meta");
     meta.append(el("strong", "", s.name));
+    var ut = Date.parse(s.updated); if (ut && Date.now() - ut < 7 * 864e5) meta.append(el("span", "store-new", "جديد"));
     var facts = el("div", "store-facts");
     if (s.count !== null) facts.append(el("span", "", s.count + " منتج"));
     if (s.cats.length) facts.append(el("span", "", s.cats.length + " قسم"));
@@ -165,6 +192,7 @@ function makeClickable(card) {
   if (areaSel) areaSel.addEventListener("change", render);
   reset.addEventListener("click", function () { search.value = ""; catSel.value = ""; if (areaSel) areaSel.value = ""; render(); });
   more.addEventListener("click", load);
+  renderRecentStores();
   if ("IntersectionObserver" in window) { new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { start(); o.disconnect(); } }, { rootMargin: "300px" }).observe(grid); } else start();
   document.querySelectorAll('a[href="#stores"]').forEach(function (a) { a.addEventListener("click", start); });
 })();
