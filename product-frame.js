@@ -18,7 +18,7 @@ function renderFallback() {
 const money = (amount) => `${Number(amount || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 })} ج.م`;
 const validImage = (value) => typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(value);
 function safeVideoUrl(value) { try { const url = new URL(value); return url.protocol === "https:" && /\.(mp4|webm|ogg)$/i.test(url.pathname) ? url.href : ""; } catch { return ""; } }
-function send(action, code) { parent.postMessage({ source: "sales-express-frame", action, code }, location.origin); }
+function send(action, code, quantity) { parent.postMessage({ source: "sales-express-frame", action, code, quantity }, location.origin); }
 const SOCIAL_ICONS = {
   instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><path d="M17.5 6.5h.01"></path></svg>',
   facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5h-2A3.5 3.5 0 0 0 10 8v2.5H7.5v3H10V21h3v-7.5h2.4l.6-3H13V8a.5.5 0 0 1 .5-.5h2z"></path></svg>',
@@ -91,7 +91,16 @@ function renderProduct(product, storeName) {
   if (validImage(product.storeLogoBase64)) { const mark = document.createElement("img"); mark.className = "detail-store-logo"; mark.alt = `شعار ${storeName || "المتجر"}`; mark.src = product.storeLogoBase64; store.append(mark); }
   else { const mark = element("span", "detail-store-fallback", "م"); mark.setAttribute("aria-hidden", "true"); store.append(mark); }
   store.append(element("span", "", `يباع لدى ${storeName || "المتجر"}`));
-  const add = element("button", "detail-add-button", "أضف إلى السلة"); add.type = "button"; add.addEventListener("click", () => send("add-to-cart", product.code));
+  let quantity = 1;
+  const stepper = element("div", "detail-stepper");
+  const minus = element("button", "detail-step", "−"); minus.type = "button"; minus.setAttribute("aria-label", "تقليل الكمية");
+  const qtyLabel = element("span", "detail-count", "١");
+  const plus = element("button", "detail-step", "+"); plus.type = "button"; plus.setAttribute("aria-label", "زيادة الكمية");
+  const paintQty = () => { qtyLabel.textContent = quantity.toLocaleString("ar-EG"); minus.disabled = quantity <= 1; plus.disabled = quantity >= 99; };
+  minus.addEventListener("click", () => { quantity = Math.max(1, quantity - 1); paintQty(); });
+  plus.addEventListener("click", () => { quantity = Math.min(99, quantity + 1); paintQty(); });
+  paintQty(); stepper.append(element("small", "", "الكمية"), minus, qtyLabel, plus);
+  const add = element("button", "detail-add-button", "أضف إلى السلة"); add.type = "button"; add.addEventListener("click", () => send("add-to-cart", product.code, quantity));
   const share = element("button", "detail-share-button", "مشاركة المنتج");
   share.type = "button"; share.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"></path></svg><span>مشاركة المنتج</span>';
   share.addEventListener("click", () => send("share-product", product.code));
@@ -102,7 +111,7 @@ function renderProduct(product, storeName) {
   info.append(category, title, code, priceLine, description, rule, store);
   const videoUrl = safeVideoUrl(product.videoUrl);
   if (videoUrl) { const videoBlock = element("section", "detail-video-block"); videoBlock.append(element("h2", "", "فيديو المنتج")); const video = document.createElement("video"); video.controls = true; video.playsInline = true; video.preload = "metadata"; video.src = videoUrl; videoBlock.append(video); info.append(videoBlock); }
-  info.append(add, share, ask); content.append(gallery, info);
+  info.append(stepper, add, share, ask); content.append(gallery, info);
 }
 function showPayload(payload) {
   payloadReceived = true;
