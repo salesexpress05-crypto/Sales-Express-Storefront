@@ -63,3 +63,23 @@ body{background:radial-gradient(50vmax 38vmax at 85% -10%,rgba(244,123,55,.30),t
 .store-social-facebook svg{stroke:#1877f2}
 .store-social-whatsapp svg{stroke:#1daa52}
 .store-social-x svg{stroke:#222}
+
+/* ===== Dark theme ===== */
+@media (prefers-color-scheme: dark){
+:root{color-scheme:dark;color:#e6ecf3;background:#0f151d}
+body{background:#0f151d;color:#e6ecf3}
+.frame-loading{color:#8e9aa7}
+.spinner{border-color:#43301d;border-top-color:#f47b37}
+.gallery-stage{background:#141c26;border-color:#273341}
+.gallery-count{background:#1c2835;color:#aeb9c4;border-color:#2c3a49}
+.gallery-thumb{background:#141c26;border-color:#273341}
+.gallery-thumb.active{border-color:#f47b37}
+.detail-divider{border-color:#273341}
+.detail-store-logo{background:#fff}
+.store-info-mark,.contact-icon{background:#1c2835;border-color:#2c3a49}
+.store-contact-card{background:#141c26;border-color:#273341}
+.store-info-hero{background:linear-gradient(125deg,#17232d,#22343f)}
+.store-map-links a:hover,.store-social-btn:hover{background:#1c2835}
+h1,h2,h3,b,strong{color:#eef3f8}
+p,span,small{color:#b7c2cd}
+}
