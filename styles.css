@@ -852,3 +852,9 @@ body::after{background:
   .store-card{max-width:none}
 }
 @media(max-width:620px){.stores-grid{grid-template-columns:1fr;justify-content:stretch}.store-card{max-width:none}}
+
+/* batch 7: WhatsApp button in the store profile */
+.sp-btn.sp-wa{display:inline-flex;align-items:center;gap:7px;background:rgba(37,211,102,.16);border-color:rgba(37,211,102,.55);color:#12673a}
+.sp-btn.sp-wa svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sp-btn.sp-wa:hover{background:rgba(37,211,102,.24)}
+@media (prefers-color-scheme: dark){.sp-btn.sp-wa{background:rgba(37,211,102,.18);border-color:rgba(37,211,102,.45);color:#7ff0b0}.sp-btn.sp-wa:hover{background:rgba(37,211,102,.26)}}
