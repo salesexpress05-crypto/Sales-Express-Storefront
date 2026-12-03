@@ -828,6 +828,10 @@ body::after{background:
 .store-wa{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(37,211,102,.55);background:rgba(37,211,102,.12);color:#12673a;font:inherit;font-size:12px;font-weight:800;cursor:pointer;transition:.18s}
 .store-wa svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .store-wa:hover{background:rgba(37,211,102,.24)}
+.store-acts{display:flex;gap:8px;flex-wrap:wrap}
+.store-share{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:30px;padding:0 12px;border-radius:999px;border:1px solid #e3e6ea;background:#fff;color:#3d4a55;font:inherit;font-size:12px;font-weight:800;cursor:pointer;transition:.18s}
+.store-share svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.store-share:hover{border-color:#f0b795;color:#b34a12}
 .stores-grid{justify-content:center}
 .store-card{width:100%;max-width:540px}
 .stores-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:9px;padding:34px 20px;border:1px dashed #dfe3e8;border-radius:18px;background:#fff;text-align:center}
@@ -852,6 +856,8 @@ body::after{background:
   .stores-recent-clear:hover{color:#ffb88f}
   .store-wa{background:rgba(37,211,102,.18);border-color:rgba(37,211,102,.45);color:#7ff0b0}
   .store-wa:hover{background:rgba(37,211,102,.26)}
+  .store-share{background:#1c2835;border-color:#2c3a49;color:#dbe4ec}
+  .store-share:hover{border-color:#f4642b;color:#ffb88f}
   .stores-empty{background:#16202b;border-color:#2a3644}
   .stores-empty strong{color:#eef3f8}
   .stores-empty p{color:#a9b5c1}
