@@ -44,7 +44,9 @@
         var arr = [];
         if (data && typeof data === "object") Object.keys(data).forEach(function (pk) {
           var v = data[pk]; if (!v || typeof v !== "object" || v.visible === false) return;
-          arr.push({ key: pk, code: str(v.code, 40), name: str(v.name, 90), cat: str(v.categoryName, 40), tag: priceTag(v) });
+          var imgs = Array.isArray(v.images) ? v.images.filter(function (x) { return typeof x === "string" && imgOk.test(x); }) : [];
+          var full = Number(v.price || 0), sale = Number(v.discountPrice || 0);
+          arr.push({ key: pk, code: str(v.code, 40), name: str(v.name, 90), cat: str(v.categoryName, 40), tag: priceTag(v), img: imgs[0] || "", full: full, sale: sale > 0 ? sale : 0, off: full > 0 && sale > 0 && sale < full ? Math.round((1 - sale / full) * 100) : 0 });
         });
         prodCache[s.key] = arr; return { s: s, prods: arr };
       }).catch(function () { prodCache[s.key] = null; return { s: s, prods: null }; });
@@ -78,11 +80,20 @@
       var h = el("a", "stores-psearch-name", r.s.name);
       h.href = "?store=" + encodeURIComponent(r.s.key);
       box.append(h);
-      r.matches.slice(0, 3).forEach(function (p) {
+      r.matches.slice(0, 4).forEach(function (p) {
         var a = el("a", "stores-psearch-prod");
         a.href = "?store=" + encodeURIComponent(r.s.key) + "&p=" + encodeURIComponent(p.key || p.code);
-        a.append(el("span", "", p.name || p.code));
-        if (p.tag) a.append(el("b", "", p.tag));
+        var thumb = el("span", "psr-thumb");
+        if (p.img) { var im = document.createElement("img"); im.src = p.img; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; thumb.append(im); }
+        else thumb.textContent = (p.name || "?").trim().charAt(0);
+        var body = el("span", "psr-body");
+        body.append(el("span", "psr-name", p.name || p.code));
+        var prices = el("span", "psr-prices");
+        if (p.sale) { prices.append(el("b", "", p.sale.toLocaleString("en-US") + " جنيه")); if (p.full > p.sale) prices.append(el("s", "", p.full.toLocaleString("en-US"))); }
+        else if (p.full) prices.append(el("b", "", p.full.toLocaleString("en-US") + " جنيه"));
+        if (p.off) prices.append(el("span", "psr-off", "خصم " + p.off + "%"));
+        body.append(prices);
+        a.append(thumb, body);
         box.append(a);
       });
       if (r.matches.length > 3) box.append(el("span", "stores-psearch-more", "+" + (r.matches.length - 3) + " نتيجة تانية جوه المتجر"));
