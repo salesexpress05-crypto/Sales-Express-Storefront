@@ -728,6 +728,7 @@ function renderStoreInfo() {
   const st = state.settings || {};
   const name = (typeof st.storeName === "string" && st.storeName.trim()) || "المتجر";
   text($("sp-name"), name);
+  if ($("sp-appbar-name")) text($("sp-appbar-name"), name);
   const logo = $("sp-logo"); logo.textContent = "";
   if (validImage(st.logoBase64)) {
     const i = document.createElement("img"); i.src = st.logoBase64; i.alt = `شعار ${name}`; logo.append(i);
