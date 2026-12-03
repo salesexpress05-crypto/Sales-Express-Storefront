@@ -95,10 +95,14 @@ function renderProduct(product, storeName) {
   const share = element("button", "detail-share-button", "مشاركة المنتج");
   share.type = "button"; share.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"></path></svg><span>مشاركة المنتج</span>';
   share.addEventListener("click", () => send("share-product", product.code));
+  const ask = element("button", "detail-ask-button", "اسأل عن المنتج على واتساب");
+  ask.type = "button";
+  ask.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6Z"></path><path d="M9 8.5c.6 2.6 2 4 4.5 4.8l1-1.2 2 .9c-.2 1.3-1.3 2.1-2.5 2-3.8-.4-6.6-3.1-7.2-6.8-.2-1.2.7-2.4 2-2.5l.8 2z"></path></svg><span>اسأل عن المنتج</span>';
+  ask.addEventListener("click", () => send("ask-product", product.code));
   info.append(category, title, code, priceLine, description, rule, store);
   const videoUrl = safeVideoUrl(product.videoUrl);
   if (videoUrl) { const videoBlock = element("section", "detail-video-block"); videoBlock.append(element("h2", "", "فيديو المنتج")); const video = document.createElement("video"); video.controls = true; video.playsInline = true; video.preload = "metadata"; video.src = videoUrl; videoBlock.append(video); info.append(videoBlock); }
-  info.append(add, share); content.append(gallery, info);
+  info.append(add, share, ask); content.append(gallery, info);
 }
 function showPayload(payload) {
   payloadReceived = true;
