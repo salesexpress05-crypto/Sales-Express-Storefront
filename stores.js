@@ -6,6 +6,76 @@
   var areaSel = document.getElementById("stores-area");
   var chipsEl = document.getElementById("stores-chips");
   var recentEl = document.getElementById("stores-recent");
+  var psearchEl = document.getElementById("stores-psearch");
+  // Cross-store product search: heavy per-store payloads, so it only runs on explicit request (v5.28).
+  var prodCache = {}, psRunning = false, psQuery = "", psRows = null;
+  function normQ(v) { return norm(v).toLocaleLowerCase("ar"); }
+  function priceTag(v) {
+    var d = v && v.discountPrice, p = v && v.price;
+    var n = (d !== undefined && d !== null && String(d).trim() !== "") ? d : p;
+    return /^[0-9]+(?:\.[0-9]+)?$/.test(String(n == null ? "" : n).trim()) ? String(n).trim() + " جنيه" : "";
+  }
+  function renderPSearch() {
+    if (!psearchEl) return;
+    var q = search.value.trim();
+    psearchEl.textContent = "";
+    if (!q) { psearchEl.hidden = true; psQuery = ""; psRows = null; return; }
+    psearchEl.hidden = false;
+    if (psRunning) { psearchEl.append(el("p", "stores-psearch-status", "بيدوّر في منتجات كل المتاجر، لحظة واحدة…")); return; }
+    if (psRows && psQuery === q) { renderPSearchRows(q); return; }
+    var btn = el("button", "stores-psearch-btn", "ابحث عن «" + q.slice(0, 40) + "» في منتجات كل المتاجر");
+    btn.type = "button";
+    btn.addEventListener("click", function () { runPSearch(q); });
+    psearchEl.append(btn);
+  }
+  function runPSearch(q) {
+    if (psRunning || !items.length) return;
+    psRunning = true; psQuery = q; psRows = null; renderPSearch();
+    Promise.all(items.map(function (s) {
+      if (prodCache[s.key] !== undefined) return Promise.resolve({ s: s, prods: prodCache[s.key] });
+      return get("storefrontPublic/" + encodeURIComponent(s.key) + "/products.json").then(function (data) {
+        var arr = [];
+        if (data && typeof data === "object") Object.keys(data).forEach(function (pk) {
+          var v = data[pk]; if (!v || typeof v !== "object" || v.visible === false) return;
+          arr.push({ key: pk, code: str(v.code, 40), name: str(v.name, 90), cat: str(v.categoryName, 40), tag: priceTag(v) });
+        });
+        prodCache[s.key] = arr; return { s: s, prods: arr };
+      }).catch(function () { prodCache[s.key] = null; return { s: s, prods: null }; });
+    })).then(function (rows) {
+      var nq = normQ(q);
+      psRunning = false;
+      psRows = rows.map(function (r) {
+        if (!r.prods) return { s: r.s, matches: null };
+        return { s: r.s, matches: r.prods.filter(function (p) { return normQ(p.name + " " + p.cat + " " + p.code).indexOf(nq) > -1; }) };
+      });
+      renderPSearch();
+    });
+  }
+  function renderPSearchRows(q) {
+    var total = 0, withMatch = 0, failed = 0;
+    psRows.forEach(function (r) { if (r.matches === null) { failed++; return; } if (r.matches.length) { withMatch++; total += r.matches.length; } });
+    var head = el("div", "stores-psearch-head");
+    head.append(el("span", "", total ? ("لقينا " + total + " منتج مطابق في " + withMatch + (withMatch === 1 ? " متجر" : " متاجر") + (failed ? " (تعذّر فحص " + failed + ")" : "")) : ("مفيش منتجات مطابقة لـ«" + q.slice(0, 40) + "»" + (failed ? " - وتعذّر فحص " + failed + " متجر" : ""))));
+    var close = el("button", "stores-psearch-close", "إغلاق"); close.type = "button";
+    close.addEventListener("click", function () { psRows = null; renderPSearch(); });
+    head.append(close); psearchEl.append(head);
+    psRows.forEach(function (r) {
+      if (!r.matches || !r.matches.length) return;
+      var box = el("div", "stores-psearch-store");
+      var h = el("a", "stores-psearch-name", r.s.name);
+      h.href = "?store=" + encodeURIComponent(r.s.key);
+      box.append(h);
+      r.matches.slice(0, 3).forEach(function (p) {
+        var a = el("a", "stores-psearch-prod");
+        a.href = "?store=" + encodeURIComponent(r.s.key) + "&p=" + encodeURIComponent(p.key || p.code);
+        a.append(el("span", "", p.name || p.code));
+        if (p.tag) a.append(el("b", "", p.tag));
+        box.append(a);
+      });
+      if (r.matches.length > 3) box.append(el("span", "stores-psearch-more", "+" + (r.matches.length - 3) + " نتيجة تانية جوه المتجر"));
+      psearchEl.append(box);
+    });
+  }
   var RECENT_KEY = "sales-express-recent-stores";
   function readRecentStores() {
     try {
@@ -196,6 +266,7 @@ function makeClickable(card) {
       } else say(done && !failed ? "لا توجد متاجر معروضة حاليًا. عند تفعيل المتاجر ستظهر هنا." : "");
     } else say("");
     more.hidden = done;
+    renderPSearch();
   }
   function enrich(k, v) {
     var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && imgOk.test(v.logo) ? v.logo : "", updated: str(v.updatedAtUtc, 40), cats: [], count: null, address: "", phone: "" };
