@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.27 (20261203z7)
+version: v5.28 (20261204a8)
 updated: 2026-12-04
-notes: share button on directory cards, directory search covers categories and address
+notes: on-demand cross-store product search from the directory
