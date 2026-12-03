@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.25 (20261203z5)
+version: v5.26 (20261203z6)
 updated: 2026-12-03
-notes: recently visited stores strip on directory, new-store badge
+notes: WhatsApp contact button on directory store cards
