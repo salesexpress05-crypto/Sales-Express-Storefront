@@ -696,6 +696,18 @@ function readLastStore() {
   try { const id = sessionStorage.getItem(lastStoreKey) || localStorage.getItem(lastStoreKey) || ""; return safeId.test(id) ? id : ""; } catch { return ""; }
 }
 function rememberStore(id) { try { sessionStorage.setItem(lastStoreKey, id); localStorage.setItem(lastStoreKey, id); } catch {} }
+const recentStoresKey = "sales-express-recent-stores";
+// The directory reads this list for its "متاجر زرتها مؤخرًا" strip, so a returning visitor jumps straight back.
+function recordRecentStore(id, name) {
+  const label = String(name || "").trim().slice(0, 80);
+  if (!safeId.test(id) || !label) return;
+  try {
+    const data = JSON.parse(localStorage.getItem(recentStoresKey) || "[]");
+    const rows = (Array.isArray(data) ? data : []).filter((r) => r && r.k !== id && typeof r.n === "string");
+    rows.unshift({ k: id, n: label, t: Date.now() });
+    localStorage.setItem(recentStoresKey, JSON.stringify(rows.slice(0, 8)));
+  } catch {}
+}
 function pinStoreUrl(id) {
   try {
     const url = new URL(location.href);
@@ -841,7 +853,7 @@ async function loadStore() {
     if (!settings || (Object.keys(settings).length === 0 && Object.keys(categoryData || {}).length === 0 && Object.keys(productData || {}).length === 0)) {
       const missing = new Error("رابط المتجر غير صالح أو لم يعد متاحًا."); missing.storeMissing = true; throw missing;
     }
-    rememberStore(storeId); pinStoreUrl(storeId);
+    rememberStore(storeId); recordRecentStore(storeId, state.settings.storeName); pinStoreUrl(storeId);
     state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
