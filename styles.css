@@ -763,3 +763,10 @@ body::after{background:
 .se-toast.show{opacity:1;transform:translate(-50%,0)}
 .wa-order-link{display:inline-block;margin-top:6px;padding:9px 15px;border-radius:10px;background:#1faa59;color:#fff!important;font-size:12px;font-weight:750;text-decoration:none;box-shadow:0 8px 20px rgba(31,170,89,.28)}
 .wa-order-link:hover{background:#188f4b}
+
+/* ---------- site-additions: store product sort control ---------- */
+.sp-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sp-toolbar .sp-search{flex:1 1 320px}
+.sp-sort{height:54px;padding:0 18px;border:1px solid #e3e6ea;border-radius:999px;background:#fff;color:#232d38;font:inherit;font-size:14px;cursor:pointer}
+.sp-sort:focus-visible{outline:2px solid #f47b37;outline-offset:2px}
+@media(max-width:620px){.sp-toolbar{flex-direction:column;align-items:stretch}.sp-toolbar .sp-search{flex:1 1 auto}.sp-sort{height:46px;width:100%}}
