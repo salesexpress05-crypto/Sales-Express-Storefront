@@ -469,7 +469,7 @@ function openFrame(payload) {
   const frame = $("store-frame");
   const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
   frame.onload = () => { sendPayload(); framePayloadRetry = 0; const retry = () => { if (!state.framePayload || framePayloadRetry++ >= 12) return; sendPayload(); setTimeout(retry, 160); }; setTimeout(retry, 160); };
-  frame.src = "product-frame.html?v=20261203z";
+  frame.src = "product-frame.html?v=20261203z1";
 }
 // Recently viewed: a shopper who comes back should not have to find the item again.
 const recentStorageKey = () => `sales-express-recent:${storeId}`;
