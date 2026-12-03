@@ -238,7 +238,7 @@ setTimeout(function(){els.forEach(function(el){el.classList.add("rv-in")})},6000
     fetch(manifest,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("m");return r.json();}).then(function(m){
       if(!m||typeof m.fileId!=="string"||!/^[A-Za-z0-9_-]{10,}$/.test(m.fileId))return;
       btn.classList.remove("is-soon");btn.removeAttribute("aria-disabled");
-      btn.href="https://drive.google.com/file/d/"+m.fileId+"/view";btn.target="_blank";btn.rel="noopener";
+      btn.href="https://se-push.salesexpress05.workers.dev/download?app=com.salesexpress.cashier";
       var small=btn.querySelector("small");
       var v=typeof m.version==="string"?m.version.trim().slice(0,20):"";
       var mb=(typeof m.size==="number"&&m.size>1024)?(m.size/1048576).toFixed(1):"";
