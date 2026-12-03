@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.22 (20261203z2)
+version: v5.23 (20261203z3)
 updated: 2026-12-03
-notes: checkout order summary + orange-glass dialogs, cart bar never covers dialogs, mobile bottom-sheet checkout
+notes: order history cards with status pills, item thumbnails and reorder-to-cart, returns-unavailable note
