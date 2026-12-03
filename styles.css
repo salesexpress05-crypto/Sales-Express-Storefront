@@ -802,3 +802,53 @@ body::after{background:
 .cart-empty-box .cart-empty{margin:0;color:#75808a;font-size:13px;line-height:1.8}
 .cart-browse{border:0;border-radius:999px;background:#f47b37;color:#fff;font:inherit;font-size:13px;font-weight:750;padding:10px 22px;cursor:pointer}
 .cart-browse:hover{background:#d96025}
+
+/* ===== v5.20: download band + all-stores directory polish ===== */
+.dl-note{display:block;margin-top:7px;font-size:11.5px;line-height:1.7;color:#9aa8b6}
+.dl-card{align-items:stretch}
+.dl-notify{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:9px;padding:0 16px;border-radius:12px;border:1px solid #ffffff2e;background:#ffffff10;color:#e7eef5;font-weight:700;font-size:12.5px;text-decoration:none;transition:.2s}
+.dl-notify svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dl-notify:hover{background:#ffffff1c;border-color:#ffffff4d;color:#fff}
+.dl-btn.is-soon{background:#ffffff0d;color:#c6d0da;border:1px dashed #ffffff33}
+.dl-btn.is-soon small{color:#f0a173}
+.stores-chips-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.stores-chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #e3e6ea;background:#fff;color:#3d4a55;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:.18s}
+.stores-chip b{font-size:11px;font-weight:800;color:#8b96a1;background:#f1f3f5;border-radius:999px;padding:1px 7px}
+.stores-chip:hover{border-color:#f0b795;color:#b34a12}
+.stores-chip[aria-pressed="true"]{background:#f4642b;border-color:#f4642b;color:#fff;box-shadow:0 8px 18px #f4642b33}
+.stores-chip[aria-pressed="true"] b{background:#ffffff2e;color:#fff}
+.stores-grid{justify-content:center}
+.store-card{width:100%;max-width:540px}
+.stores-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:9px;padding:34px 20px;border:1px dashed #dfe3e8;border-radius:18px;background:#fff;text-align:center}
+.stores-empty strong{font-size:15px;color:#26313c}
+.stores-empty p{margin:0;max-width:340px;color:#5b6873;font-size:12.5px;line-height:1.8}
+.stores-empty-btn{min-height:42px;padding:0 20px;border-radius:11px;border:1px solid #f4642b;background:#fff5ef;color:#b34a12;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;transition:.18s}
+.stores-empty-btn:hover{background:#f4642b;color:#fff}
+@media(min-width:851px){.feature-grid>.feature-card:last-child:nth-child(3n+1){grid-column:span 2}}
+@media(max-width:620px){.stores-chip{min-height:40px;padding:0 12px;font-size:12px}.store-card{max-width:none}.dl-notify{min-height:46px}}
+@media (prefers-color-scheme: dark){
+  .dl-note{color:#8b98a5}
+  .dl-notify{background:#1c2835;border-color:#2c3a49;color:#e7eef5}
+  .dl-btn.is-soon{background:#ffffff0a;color:#aab6c2;border-color:#ffffff2b}
+  .stores-chip{background:#1c2835;border-color:#2c3a49;color:#dbe4ec}
+  .stores-chip b{background:#26333f;color:#9dabb8}
+  .stores-chip[aria-pressed="true"]{background:#f4642b;border-color:#f4642b;color:#fff}
+  .stores-empty{background:#16202b;border-color:#2a3644}
+  .stores-empty strong{color:#eef3f8}
+  .stores-empty p{color:#a9b5c1}
+  .stores-empty-btn{background:#1c2835;border-color:#f4642b66;color:#ffb88f}
+}
+/* v5.20 fix: enabled download button keeps dark text in light mode and light text on a dark surface in dark mode */
+.dl-btn:not(.is-soon){color:#1f2933}
+.dl-btn:not(.is-soon) small{color:#b34a12}
+@media (prefers-color-scheme: dark){
+  .dl-btn:not(.is-soon){background:linear-gradient(180deg,#263342,#1c2835);border:1px solid #f4642b66;color:#ffe9db;box-shadow:0 10px 24px #00000055}
+  .dl-btn:not(.is-soon):hover{background:linear-gradient(180deg,#2d3c4e,#222f3d);color:#fff}
+  .dl-btn:not(.is-soon) small{color:#ffb88f}
+}
+/* v5.20: directory grid — centred tracks so one or two stores don't sit in a half-empty row */
+@media(min-width:621px){
+  .stores-grid{grid-template-columns:repeat(auto-fit,minmax(300px,430px));justify-content:center}
+  .store-card{max-width:none}
+}
+@media(max-width:620px){.stores-grid{grid-template-columns:1fr;justify-content:stretch}.store-card{max-width:none}}
