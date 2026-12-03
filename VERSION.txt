@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.33 (20261204b4)
+version: v5.34 (20261204b5)
 updated: 2026-12-04
-notes: product search results as an app-style list with image, price and discount badge
+notes: desktop product rows distribute full width, dark-mode chips and facts fixed
