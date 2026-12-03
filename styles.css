@@ -1073,3 +1073,17 @@ body.app-mode #app-footer .footer-bottom{border-top:1px solid #e7eaee;padding:10
   .psr-prices s{color:#7d8b98}
   .psr-off{background:#2a1c12;color:#ffb88f}
 }
+
+/* v5.34: desktop row distribution + dark chips */
+.stores-psearch-prod{justify-content:space-between}
+.psr-body{flex:1 1 auto}
+.psr-prices{margin-inline-start:auto;flex:0 0 auto}
+@media(min-width:851px){
+  body.app-mode .stores-psearch-group{max-width:720px;margin-inline:auto}
+  body.app-mode .stores-summary,body.app-mode #stores-grid,body.app-mode .stores-status,body.app-mode .stores-more{max-width:980px}
+}
+@media(prefers-color-scheme:dark){
+  body.app-mode .store-facts span{background:#1c2835;color:#c6d2dd}
+  .stores-chip b{background:#ffffff1f;color:#cfdae4}
+  .stores-chip[aria-pressed="true"] b{background:#ffffff2e;color:#fff}
+}
