@@ -10,10 +10,12 @@ function safeSocialUrl(value) { try { const url = new URL(String(value || "").tr
 
 const firebaseDatabaseUrl = window.firebaseDatabaseUrl;
 let storeId = new URLSearchParams(location.search).get("store") || "";
+// Kept aside before the store URL is pinned: the ?p=<product> link must survive the cleanup.
+let pendingProductKey = new URLSearchParams(location.search).get("p") || "";
 // New storefront addresses are opaque random keys. The second form only preserves
 // pre-migration merchant links until their owner opens Storefront Settings once.
 const safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/;
-const state = { settings: {}, categories: [], products: [], cart: new Map(), activeCategory: "all", busy: false, framePayload: null, returnPhotos: [] };
+const state = { settings: {}, categories: [], products: [], cart: new Map(), activeCategory: "all", busy: false, framePayload: null, returnPhotos: [], openProduct: null };
 let framePayloadRetry = 0;
 let initialLoadingFinished = false;
 const ordersStorageKey = () => `sales-express-orders:${storeId}`;
@@ -28,6 +30,18 @@ function finishInitialLoading() {
 // A failed remote request must never leave the storefront behind a permanent spinner.
 window.setTimeout(finishInitialLoading, 5000);
 function readOrderHistory() { try { const data = JSON.parse(localStorage.getItem(ordersStorageKey()) || "[]"); return Array.isArray(data) ? data : []; } catch { return []; } }
+// The cart survives a reload, a phone call or a WhatsApp detour: customers keep what they picked.
+const cartStorageKey = () => `sales-express-cart:${storeId}`;
+function readCart() { try { const data = JSON.parse(localStorage.getItem(cartStorageKey()) || "{}"); return data && typeof data === "object" && !Array.isArray(data) ? data : {}; } catch { return {}; } }
+function saveCart() { try { const plain = {}; for (const [code, entry] of state.cart) { const quantity = Math.max(0, Math.min(99, Number(entry.quantity) || 0)); if (quantity > 0) plain[code] = quantity; } if (Object.keys(plain).length) localStorage.setItem(cartStorageKey(), JSON.stringify(plain)); else localStorage.removeItem(cartStorageKey()); } catch {} }
+function restoreCart() {
+  const saved = readCart();
+  for (const [code, quantity] of Object.entries(saved)) {
+    const product = state.products.find((item) => item.code === code);
+    const count = Math.max(0, Math.min(99, Number(quantity) || 0));
+    if (product && count > 0) state.cart.set(code, { product, quantity: count });
+  }
+}
 function saveOrderHistory(items) { try { localStorage.setItem(ordersStorageKey(), JSON.stringify(items.slice(0, 30))); } catch {} }
 
 function dbUrl(path) { return `${firebaseDatabaseUrl.replace(/\/$/, "")}/${path}.json`; }
@@ -380,6 +394,54 @@ function makeProductCard(product) {
   actions.append(details, add); info.append(category, name, description, prices, actions); card.append(image, info); return card;
 }
 
+// ---------- shareable product links (?store=<key>&p=<product key>) ----------
+function storeTitle() { return `${state.settings.storeName?.trim() || "متجر العملاء"} | المتجر الإلكتروني`; }
+function productLink(product) {
+  const url = new URL(location.href);
+  url.searchParams.set("store", storeId);
+  const key = String(product?.key || product?.code || "").trim();
+  if (key) url.searchParams.set("p", key); else url.searchParams.delete("p");
+  url.hash = "";
+  return url.toString();
+}
+function setMeta(property, value) {
+  const node = document.querySelector(`meta[property="${property}"]`);
+  if (node && value) node.setAttribute("content", value);
+}
+function applyProductMeta(product) {
+  document.title = `${product.name} · ${state.settings.storeName?.trim() || "متجر"}`;
+  setMeta("og:title", `${product.name} — ${state.settings.storeName?.trim() || "متجر"}`);
+  setMeta("og:description", (product.description || "").trim().slice(0, 180) || `اطلب ${product.name} من ${state.settings.storeName?.trim() || "المتجر"}.`);
+}
+function clearProductMeta() { document.title = storeTitle(); setMeta("og:title", state.settings.storeName?.trim() || "متجر العملاء"); }
+function setProductParam(product) {
+  try { const url = new URL(location.href); if (product) url.searchParams.set("p", String(product.key || product.code || "")); else url.searchParams.delete("p"); history.replaceState(null, "", url); } catch {}
+}
+function injectJsonLd(id, data) {
+  let node = document.getElementById(id);
+  if (!node) { node = document.createElement("script"); node.type = "application/ld+json"; node.id = id; document.head.append(node); }
+  node.textContent = JSON.stringify(data);
+}
+function toast(message) {
+  let host = document.getElementById("se-toast");
+  if (!host) { host = document.createElement("div"); host.id = "se-toast"; host.className = "se-toast"; host.setAttribute("role", "status"); document.body.append(host); }
+  host.textContent = message; host.classList.add("show");
+  clearTimeout(host._timer); host._timer = setTimeout(() => host.classList.remove("show"), 2600);
+}
+async function shareProduct(code) {
+  const product = state.products.find((item) => item.code === code) || state.openProduct;
+  if (!product) return;
+  const url = productLink(product);
+  const data = { title: product.name, text: `${product.name} — ${money(productPrice(product))}`, url };
+  try {
+    if (navigator.share) { await navigator.share(data); return; }
+    await navigator.clipboard.writeText(url); toast("تم نسخ رابط المنتج");
+  } catch (error) {
+    if (error && error.name === "AbortError") return;
+    try { await navigator.clipboard.writeText(url); toast("تم نسخ رابط المنتج"); } catch { toast(url); }
+  }
+}
+
 function openFrame(payload) {
   state.framePayload = payload; $("frame-overlay").hidden = false; document.body.classList.add("lock-scroll");
   const store = payload.view === "store" ? (payload.store || {}) : { storeName: payload.storeName, logoBase64: payload.logoBase64 || payload.product?.storeLogoBase64 };
@@ -389,11 +451,22 @@ function openFrame(payload) {
   const frame = $("store-frame");
   const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
   frame.onload = () => { sendPayload(); framePayloadRetry = 0; const retry = () => { if (!state.framePayload || framePayloadRetry++ >= 12) return; sendPayload(); setTimeout(retry, 160); }; setTimeout(retry, 160); };
-  frame.src = "product-frame.html?v=20261126.3";
+  frame.src = "product-frame.html?v=20261203q";
 }
-function openProductDetails(product) { openFrame({ view: "product", product: { ...product, storeLogoBase64: state.settings.logoBase64 }, storeName: state.settings.storeName, logoBase64: state.settings.logoBase64 }); }
+function openProductDetails(product, options = {}) {
+  state.openProduct = product;
+  openFrame({ view: "product", product: { ...product, storeLogoBase64: state.settings.logoBase64 }, storeName: state.settings.storeName, logoBase64: state.settings.logoBase64 });
+  applyProductMeta(product);
+  injectJsonLd("se-product-schema", {
+    "@context": "https://schema.org", "@type": "Product",
+    name: String(product.name || ""), sku: String(product.code || ""), description: String(product.description || "").slice(0, 500) || undefined,
+    category: String(product.categoryName || "") || undefined,
+    offers: { "@type": "Offer", price: String(productPrice(product)), priceCurrency: "EGP", availability: "https://schema.org/InStock", url: productLink(product) }
+  });
+  if (!options.keepUrl) setProductParam(product);
+}
 function openStoreDetails() { openFrame({ view: "store", store: state.settings }); }
-function closeFrame() { framePayloadRetry = 0; $("frame-overlay").hidden = true; $("store-frame").src = "about:blank"; state.framePayload = null; if (!$("cart-drawer").classList.contains("open") && !$("checkout-modal").classList.contains("open")) document.body.classList.remove("lock-scroll"); }
+function closeFrame() { framePayloadRetry = 0; $("frame-overlay").hidden = true; $("store-frame").src = "about:blank"; state.framePayload = null; state.openProduct = null; clearProductMeta(); setProductParam(null); if (!$("cart-drawer").classList.contains("open") && !$("checkout-modal").classList.contains("open")) document.body.classList.remove("lock-scroll"); }
 
 function addToCart(code) { const current = state.cart.get(code); state.cart.set(code, { product: current?.product || state.products.find((item) => item.code === code), quantity: (current?.quantity || 0) + 1 }); renderCart(); }
 function changeQuantity(code, delta) { const entry = state.cart.get(code); if (!entry) return; entry.quantity += delta; if (entry.quantity <= 0) state.cart.delete(code); renderCart(); }
@@ -415,12 +488,40 @@ function renderCart() {
   }
   if (count === 0) { const empty = document.createElement("p"); empty.className = "cart-empty"; empty.textContent = "سلتك فارغة. أضف بعض المنتجات لتبدأ."; host.append(empty); }
   text($("cart-count"), count.toLocaleString("ar-EG")); text($("cart-total"), money(total)); text($("checkout-total"), money(total)); $("checkout-open").disabled = count === 0;
+  saveCart();
 }
 
 function openCart() { $("cart-overlay").hidden = false; $("cart-drawer").classList.add("open"); $("cart-drawer").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); }
 function closeCart() { $("cart-overlay").hidden = true; $("cart-drawer").classList.remove("open"); $("cart-drawer").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
 function openCheckout() { closeCart(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
 function closeCheckout() { $("checkout-overlay").hidden = true; $("checkout-modal").classList.remove("open"); $("checkout-modal").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
+
+// A WhatsApp handoff lets the customer reach the shop with the order details already written.
+function whatsappNumber(raw) {
+  let digits = String(raw || "").replace(/[^0-9]/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = "20" + digits.replace(/^0+/, "");
+  return digits.length >= 10 && digits.length <= 15 ? digits : "";
+}
+function whatsappOrderLink(orderId, form, entries, total) {
+  const number = whatsappNumber(state.settings?.phoneNumber);
+  if (!number || !orderId) return null;
+  const storeName = state.settings.storeName?.trim() || "المتجر";
+  const lines = [`طلب جديد من ${storeName}`, `رقم الطلب: ${orderId}`];
+  for (const entry of entries) {
+    const product = state.cart.get(entry.code)?.product;
+    lines.push(`• ${product?.name || entry.code} × ${entry.quantity}`);
+  }
+  lines.push(`الإجمالي: ${money(total)}`, `الاسم: ${String(form.get("customerName") || "").trim()}`, `الهاتف: ${String(form.get("phone") || "").trim()}`, `العنوان: ${String(form.get("address") || "").trim()}`);
+  const note = String(form.get("notes") || "").trim();
+  if (note) lines.push(`ملاحظات: ${note}`);
+  const link = document.createElement("a");
+  link.className = "wa-order-link"; link.target = "_blank"; link.rel = "noopener noreferrer";
+  link.href = `https://wa.me/${number}?text=${encodeURIComponent(lines.join("\n"))}`;
+  link.textContent = "أرسل تفاصيل الطلب على واتساب المتجر";
+  return link;
+}
 
 async function submitCheckout(event) {
   event.preventDefault(); if (state.busy || state.cart.size === 0) return;
@@ -434,7 +535,9 @@ async function submitCheckout(event) {
     const createdAtUtc = new Date().toISOString();
     const result = await createOrder({ customerName: String(form.get("customerName")).trim(), phone: String(form.get("phone")).trim(), address: String(form.get("address")).trim(), notes: String(form.get("notes") || "").trim(), items, status: "New", createdAtUtc, cancelToken });
     const history = readOrderHistory(); history.unshift({ id: result.name, cancelToken, createdAtUtc, itemCount: entries.length, total, status: "New", phone: String(form.get("phone")).trim(), items: entries.map(({ code, quantity }) => ({ code, name: state.cart.get(code).product.name, quantity })) }); saveOrderHistory(history); renderOrderHistory();
+    const whatsapp = whatsappOrderLink(result.name, form, entries, total);
     state.cart.clear(); renderCart(); formElement.reset(); message.className = "form-message success"; text(message, "تم استلام طلبك. يمكنك متابعة الطلب أو إلغاؤه من «طلباتي» ما دام قيد المراجعة.");
+    if (whatsapp) message.append(document.createElement("br"), whatsapp);
     setTimeout(closeCheckout, 2800);
   } catch (error) { message.className = "form-message error"; text(message, error.message || "تعذر إرسال الطلب. حاول مرة أخرى."); }
   finally { state.busy = false; button.disabled = false; button.textContent = "إرسال الطلب"; }
@@ -448,7 +551,12 @@ function readLastStore() {
 }
 function rememberStore(id) { try { sessionStorage.setItem(lastStoreKey, id); localStorage.setItem(lastStoreKey, id); } catch {} }
 function pinStoreUrl(id) {
-  try { history.replaceState(null, "", `${location.pathname}?store=${encodeURIComponent(id)}${location.hash}`); } catch {}
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set("store", id);
+    if (pendingProductKey) url.searchParams.set("p", pendingProductKey); else url.searchParams.delete("p");
+    history.replaceState(null, "", url);
+  } catch {}
 }
 let storeFallbackUsed = false;
 function fallbackToLastStore() {
@@ -570,7 +678,20 @@ async function loadStore() {
     state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
-    setBrand(); renderCategories(); renderProducts(); renderCart();
+    setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart();
+    injectJsonLd("se-store-schema", {
+      "@context": "https://schema.org", "@type": "Store",
+      name: state.settings.storeName?.trim() || "متجر العملاء",
+      url: `${location.origin}${location.pathname}?store=${encodeURIComponent(storeId)}`,
+      telephone: typeof state.settings.phoneNumber === "string" ? state.settings.phoneNumber.trim() : undefined,
+      address: typeof state.settings.address === "string" && !/^https?:/i.test(state.settings.address.trim()) ? state.settings.address.trim().slice(0, 200) : undefined
+    });
+    if (pendingProductKey) {
+      const product = state.products.find((item) => item.key === pendingProductKey || item.code === pendingProductKey);
+      pendingProductKey = "";
+      if (product) openProductDetails(product, { keepUrl: true });
+      else setProductParam(null);
+    }
     try { setupReturns(); } catch (e) { /* returns are optional */ }
     if (state.products.length === 0) { $("notice").hidden = false; text($("notice"), "لا توجد منتجات معروضة حاليًا. عد لاحقًا لاكتشاف الجديد."); }
   } catch (error) {
@@ -595,6 +716,7 @@ window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || event.source !== $("store-frame").contentWindow || !event.data || event.data.source !== "sales-express-frame") return;
   if (event.data.action === "ready" && state.framePayload) $("store-frame").contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin);
   if (event.data.action === "add-to-cart") addToCart(event.data.code);
+  if (event.data.action === "share-product") shareProduct(event.data.code);
   if (event.data.action === "close") closeFrame();
 });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeCart(); closeCheckout(); closeFrame(); $("category-panel").hidden = true; } });
