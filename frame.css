@@ -83,3 +83,10 @@ body{background:#0f151d;color:#e6ecf3}
 h1,h2,h3,b,strong{color:#eef3f8}
 p,span,small{color:#b7c2cd}
 }
+
+/* site-additions: share button under add-to-cart */
+.detail-share-button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:46px;margin-top:10px;border:1px solid #f0d3c1;border-radius:999px;background:#fff8f3;color:#c2551f;font-size:13px;font-weight:750;cursor:pointer;transition:background .25s ease,border-color .25s ease,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.detail-share-button svg{width:17px;height:17px}
+.detail-share-button:hover{background:#fff1e7;border-color:#e9b795;transform:translateY(-1px)}
+.detail-share-button:active{transform:scale(.97)}
+@media(max-width:650px){.detail-share-button{height:44px;margin-top:8px;font-size:12px}}
