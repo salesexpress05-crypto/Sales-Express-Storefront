@@ -1030,3 +1030,15 @@ body.app-mode .store-go{text-align:center;width:100%}
   body.app-mode .store-cover-mark{color:#f4a27230}
   body.app-mode .store-logo{border-color:#16202b}
 }
+
+/* v5.31: app-mode collapses marketing chrome */
+body.app-mode #marketing-nav{display:none!important}
+body.app-mode .app-site-link{display:inline-flex!important;align-items:center;min-height:36px;padding:0 14px;border:1px solid #e7eaee;border-radius:999px;color:#3d4a55;font-size:12px;font-weight:800;text-decoration:none;background:#fff}
+body.app-mode .app-site-link:hover{border-color:#f0b795;color:#b34a12}
+body.app-mode #app-footer .footer-grid{display:none!important}
+body.app-mode #app-footer .footer-inner{min-height:0;padding:10px 0}
+body.app-mode #app-footer .footer-bottom{border-top:1px solid #e7eaee;padding:10px 0}
+@media(prefers-color-scheme:dark){
+  body.app-mode .app-site-link{background:#16202b;border-color:#2a3644;color:#dbe4ec}
+  body.app-mode #app-footer .footer-bottom{border-color:#22303e}
+}
