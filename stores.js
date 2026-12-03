@@ -34,6 +34,15 @@
   function arCount(n) { if (n === 1) return "متجر واحد"; if (n === 2) return "متجران"; if (n >= 3 && n <= 10) return n + " متاجر"; return n + " متجرًا"; }
   var safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/, imgOk = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
   var PAGE = 24, items = [], lastKey = null, done = false, loading = false, started = false, failed = false;
+  var WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6Z"></path><path d="M9 8.5c.6 2.6 2 4 4.5 4.8l1-1.2 2 .9c-.2 1.3-1.3 2.1-2.5 2-3.8-.4-6.6-3.1-7.2-6.8-.2-1.2.7-2.4 2-2.5l.8 2z"></path></svg>';
+  // Same normalization as the store page: Egyptian local numbers become international wa.me targets.
+  function waNumber(raw) {
+    var d = String(raw || "").replace(/[^0-9]/g, "");
+    if (!d) return "";
+    if (d.indexOf("00") === 0) d = d.slice(2);
+    if (d.charAt(0) === "0") d = "20" + d.replace(/^0+/, "");
+    return d.length >= 10 && d.length <= 15 ? d : "";
+  }
   function base() { return String(window.firebaseDatabaseUrl || "").replace(/\/$/, ""); }
   function say(t) { status.textContent = t; status.hidden = !t; }
   function get(path) {
@@ -82,6 +91,18 @@
     if (s.cats.length) { var chips = el("div", "store-chips"); s.cats.slice(0, 3).forEach(function (c) { chips.append(el("span", "", c)); }); if (s.cats.length > 3) chips.append(el("span", "more", "+" + (s.cats.length - 3))); meta.append(chips); }
     var p = place(s.address); if (p) meta.append(el("small", "store-place", p));
     if (s.updated) meta.append(el("small", "store-upd", "آخر تحديث " + ago(s.updated)));
+    var wa = waNumber(s.phone);
+    if (wa) {
+      var wb = el("button", "store-wa"); wb.type = "button";
+      wb.setAttribute("aria-label", "تواصل مع " + s.name + " عبر واتساب");
+      wb.innerHTML = WA_ICON;
+      wb.append(document.createTextNode("واتساب"));
+      wb.addEventListener("click", function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent("مرحباً " + s.name + "، أريد الاستفسار عن منتجاتكم"), "_blank", "noopener");
+      });
+      meta.append(wb);
+    }
     var go = el("span", "store-go", "زيارة المتجر ←");
     a.append(logo, meta, go); return a;
   }
@@ -139,7 +160,7 @@ function makeClickable(card) {
     card.classList.add("is-clickable"); card.setAttribute("tabindex", "0");
     function open() { var link = card.querySelector("a"); if (link) link.click(); }
     card.addEventListener("click", function (ev) { if (ev.target.closest("a,button")) return; open(); });
-    card.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
+    card.addEventListener("keydown", function (ev) { if (ev.target !== card) return; if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
   }
   function render() {
     grid.textContent = ""; var list = view(); list.forEach(function (s) { var c = card(s); makeClickable(c); grid.append(c); });
@@ -159,12 +180,12 @@ function makeClickable(card) {
     more.hidden = done;
   }
   function enrich(k, v) {
-    var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && imgOk.test(v.logo) ? v.logo : "", updated: str(v.updatedAtUtc, 40), cats: [], count: null, address: "" };
+    var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && imgOk.test(v.logo) ? v.logo : "", updated: str(v.updatedAtUtc, 40), cats: [], count: null, address: "", phone: "" };
     var root = "storefrontPublic/" + encodeURIComponent(k);
-    return Promise.all([safe(root + "/categories.json"), safe(root + "/products.json?shallow=true"), safe(root + "/settings/address.json")]).then(function (r) {
+    return Promise.all([safe(root + "/categories.json"), safe(root + "/products.json?shallow=true"), safe(root + "/settings/address.json"), safe(root + "/settings/phoneNumber.json")]).then(function (r) {
       if (r[0] && typeof r[0] === "object") { var seen = {}; Object.keys(r[0]).forEach(function (ck) { var n = r[0][ck] && str(r[0][ck].name, 40); if (n && !seen[n]) { seen[n] = 1; o.cats.push(n); } }); }
       if (r[1] && typeof r[1] === "object") o.count = Object.keys(r[1]).length; else if (r[1] === null) o.count = 0;
-      o.address = str(r[2], 200); o.area = areaOf(o.address); return o;
+      o.address = str(r[2], 200); o.area = areaOf(o.address); o.phone = str(r[3], 20); return o;
     });
   }
   function load() {
