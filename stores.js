@@ -108,8 +108,14 @@
     chipsEl.append(chip("كل المتاجر", "", items.length));
     names.forEach(function (n) { chipsEl.append(chip(n, n, set[n])); });
   }
+function makeClickable(card) {
+    card.classList.add("is-clickable"); card.setAttribute("tabindex", "0");
+    function open() { var link = card.querySelector("a"); if (link) link.click(); }
+    card.addEventListener("click", function (ev) { if (ev.target.closest("a,button")) return; open(); });
+    card.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
+  }
   function render() {
-    grid.textContent = ""; var list = view(); list.forEach(function (s) { grid.append(card(s)); });
+    grid.textContent = ""; var list = view(); list.forEach(function (s) { var c = card(s); makeClickable(c); grid.append(c); });
     var filtered = !!(search.value.trim() || catSel.value || (areaSel && areaSel.value));
     reset.hidden = !filtered;
     countEl.textContent = items.length ? (filtered ? arCount(list.length) + " من " + items.length : arCount(items.length)) : "";
