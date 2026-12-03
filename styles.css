@@ -817,6 +817,14 @@ body::after{background:
 .stores-chip:hover{border-color:#f0b795;color:#b34a12}
 .stores-chip[aria-pressed="true"]{background:#f4642b;border-color:#f4642b;color:#fff;box-shadow:0 8px 18px #f4642b33}
 .stores-chip[aria-pressed="true"] b{background:#ffffff2e;color:#fff}
+.stores-recent{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:10px 12px;border:1px dashed #eadfd6;border-radius:14px;background:#fffaf5}
+.stores-recent-label{font-size:12px;font-weight:800;color:#8b6a4f;white-space:nowrap}
+.stores-recent-list{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 200px}
+.stores-recent-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid #f0dcc9;background:#fff;color:#b34a12;font-size:12px;font-weight:800;text-decoration:none;transition:.18s}
+.stores-recent-chip:hover{border-color:#f4642b;background:#f4642b;color:#fff}
+.stores-recent-clear{border:0;background:none;color:#75808a;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;padding:4px 2px}
+.stores-recent-clear:hover{color:#d96025}
+.store-new{display:inline-flex;align-self:flex-start;font-size:10.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff8a4c,#f0612a);border-radius:999px;padding:2px 9px}
 .stores-grid{justify-content:center}
 .store-card{width:100%;max-width:540px}
 .stores-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:9px;padding:34px 20px;border:1px dashed #dfe3e8;border-radius:18px;background:#fff;text-align:center}
@@ -833,6 +841,12 @@ body::after{background:
   .stores-chip{background:#1c2835;border-color:#2c3a49;color:#dbe4ec}
   .stores-chip b{background:#26333f;color:#9dabb8}
   .stores-chip[aria-pressed="true"]{background:#f4642b;border-color:#f4642b;color:#fff}
+  .stores-recent{background:#16202b;border-color:#2a3644}
+  .stores-recent-label{color:#c8a488}
+  .stores-recent-chip{background:#1c2835;border-color:#4a382a;color:#ffb88f}
+  .stores-recent-chip:hover{background:#f4642b;border-color:#f4642b;color:#fff}
+  .stores-recent-clear{color:#9aa7b4}
+  .stores-recent-clear:hover{color:#ffb88f}
   .stores-empty{background:#16202b;border-color:#2a3644}
   .stores-empty strong{color:#eef3f8}
   .stores-empty p{color:#a9b5c1}
