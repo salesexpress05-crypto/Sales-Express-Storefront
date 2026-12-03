@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.21 (20261203z1)
+version: v5.22 (20261203z2)
 updated: 2026-12-03
-notes: store WhatsApp button + full-screen product photo zoom (batch 7)
+notes: checkout order summary + orange-glass dialogs, cart bar never covers dialogs, mobile bottom-sheet checkout
