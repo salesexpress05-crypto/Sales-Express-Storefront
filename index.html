@@ -222,4 +222,22 @@ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isInter
 els.forEach(function(el,i){el.classList.add("rv");el.style.transitionDelay=(i%3)*70+"ms";io.observe(el)});
 setTimeout(function(){els.forEach(function(el){el.classList.add("rv-in")})},6000);}catch(e){}})();
 </script>
+<script>
+(function(){
+  function ready(fn){if(document.readyState!=="loading"){fn()}else{document.addEventListener("DOMContentLoaded",fn)}}
+  ready(function(){
+    var btn=document.getElementById("dl-android");if(!btn)return;
+    var manifest="https://drive.usercontent.google.com/download?id=1VQLN4lgcLzZqUMCztRNiBdNW6c4zfjKg&export=download";
+    fetch(manifest,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("m");return r.json();}).then(function(m){
+      if(!m||typeof m.fileId!=="string"||!/^[A-Za-z0-9_-]{10,}$/.test(m.fileId))return;
+      btn.classList.remove("is-soon");btn.removeAttribute("aria-disabled");
+      btn.href="https://drive.google.com/file/d/"+m.fileId+"/view";btn.target="_blank";btn.rel="noopener";
+      var small=btn.querySelector("small");
+      var v=typeof m.version==="string"?m.version.trim().slice(0,20):"";
+      var mb=(typeof m.size==="number"&&m.size>1024)?(m.size/1048576).toFixed(1):"";
+      if(small)small.textContent=(v?"الإصدار "+v:"")+(v&&mb?" · ":"")+(mb?mb+" ميجا":"");
+    }).catch(function(){});
+  });
+})();
+</script>
 </body></html>
