@@ -469,7 +469,7 @@ function openFrame(payload) {
   const frame = $("store-frame");
   const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
   frame.onload = () => { sendPayload(); framePayloadRetry = 0; const retry = () => { if (!state.framePayload || framePayloadRetry++ >= 12) return; sendPayload(); setTimeout(retry, 160); }; setTimeout(retry, 160); };
-  frame.src = "product-frame.html?v=20261203x";
+  frame.src = "product-frame.html?v=20261203z";
 }
 // Recently viewed: a shopper who comes back should not have to find the item again.
 const recentStorageKey = () => `sales-express-recent:${storeId}`;
@@ -679,6 +679,15 @@ function renderStoreInfo() {
   const btn = (el, label, cls) => { el.className = "sp-btn " + (cls || ""); el.textContent = label; act.append(el); return el; };
   const phone = typeof st.phoneNumber === "string" ? st.phoneNumber.trim() : "";
   if (/^[0-9+\s-]{6,20}$/.test(phone)) { const a = document.createElement("a"); a.href = "tel:" + phone.replace(/[\s-]/g, ""); btn(a, "اتصال", "primary"); }
+  // batch 7: the shop's own WhatsApp, so a visitor can ask before ordering
+  const wa = whatsappNumber(phone);
+  if (wa) {
+    const a = document.createElement("a");
+    a.href = "https://wa.me/" + wa + "?text=" + encodeURIComponent("مرحباً " + name + "، أريد الاستفسار عن منتجاتكم");
+    a.target = "_blank"; a.rel = "noopener noreferrer";
+    btn(a, "واتساب", "sp-wa");
+    a.insertAdjacentHTML("afterbegin", SOCIAL_ICONS.whatsapp);
+  }
   if (/^https:\/\/(www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com)/i.test(addr)) { const a = document.createElement("a"); a.href = addr; a.target = "_blank"; a.rel = "noopener noreferrer"; btn(a, "الموقع على الخريطة"); }
   const share = document.createElement("button"); share.type = "button";
   share.addEventListener("click", async () => {
