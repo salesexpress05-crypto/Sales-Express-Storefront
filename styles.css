@@ -791,3 +791,14 @@ body::after{background:
 .se-cartbar-total{font-size:14px;font-weight:800;white-space:nowrap}
 .se-cartbar-go{color:#ffd9bf;white-space:nowrap}
 @media(max-width:620px){.se-cartbar{bottom:14px;padding:10px 15px;font-size:12.5px;gap:9px}}
+
+/* ---------- store status: back to the directory ---------- */
+.status-home{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:10px 20px;border-radius:999px;background:#f47b37;color:#fff;font-weight:700;font-size:14px;text-decoration:none}
+.status-home:hover{background:#e06a28}
+.status-home[hidden]{display:none}
+
+/* ---------- site-additions: empty cart call to action ---------- */
+.cart-empty-box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 12px;text-align:center}
+.cart-empty-box .cart-empty{margin:0;color:#75808a;font-size:13px;line-height:1.8}
+.cart-browse{border:0;border-radius:999px;background:#f47b37;color:#fff;font:inherit;font-size:13px;font-weight:750;padding:10px 22px;cursor:pointer}
+.cart-browse:hover{background:#d96025}
