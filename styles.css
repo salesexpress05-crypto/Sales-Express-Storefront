@@ -476,3 +476,52 @@ body::after{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;
 
 /* v5.5g: badge alignment + row-end chip polish */
 :root:root .nav-panel-body b{flex:0 0 auto}
+
+/* ===== v5.6: returns ===== */
+.checkout-modal select{width:100%;padding:10px 11px;border:1px solid #e5e7e9;border-radius:8px;outline:0;font:inherit;font-size:12px;background:#fff;color:var(--ink)}
+.checkout-modal select:focus{border-color:#ee9a6a;box-shadow:0 0 0 3px #f47b3717}
+.returns-items{display:grid;gap:7px}
+.returns-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid #eceef0;border-radius:9px;background:#fafbfc;font-size:12px}
+.returns-item input[type=checkbox]{width:17px;height:17px;accent-color:var(--orange)}
+.returns-item-name{flex:1;font-weight:700;color:#303b46}
+.returns-item-qty{width:62px;padding:6px 8px;border:1px solid #e5e7e9;border-radius:7px;font:inherit;font-size:12px;text-align:center}
+.history-status.done{background:#e7f4ee;color:#2e7d5b}
+
+/* ===== Store status screen (suspended / banned) — Liquid Glass ===== */
+.store-status-screen{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;overflow:auto;background:linear-gradient(158deg,#fdf7f0 0%,#f6efe6 42%,#edf1f6 100%)}
+.store-status-screen:before{content:"";position:absolute;width:520px;height:520px;top:-14%;right:-8%;border-radius:50%;background:radial-gradient(circle,rgba(244,123,55,.20),transparent 68%)}
+.store-status-screen:after{content:"";position:absolute;width:460px;height:460px;bottom:-16%;left:-9%;border-radius:50%;background:radial-gradient(circle,rgba(77,163,232,.16),transparent 68%)}
+.status-glass-card{position:relative;z-index:2;width:min(440px,100%);padding:46px 38px 28px;border-radius:26px;text-align:center;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.7);box-shadow:0 32px 84px rgba(35,45,56,.20),inset 0 1px 0 rgba(255,255,255,.85)}
+.status-icon{width:78px;height:78px;margin:0 auto;display:grid;place-items:center;border-radius:50%;color:#e06a1f;background:linear-gradient(150deg,rgba(255,255,255,.85),rgba(255,255,255,.4));border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 26px rgba(224,106,31,.22),inset 0 1px 0 rgba(255,255,255,.95)}
+.store-status-screen[data-status="banned"] .status-icon{color:#b43f34;box-shadow:0 10px 26px rgba(180,63,52,.20),inset 0 1px 0 rgba(255,255,255,.95)}
+.status-icon svg{width:36px;height:36px}
+.status-glass-card h1{font-size:24px;margin:20px 0 10px;color:var(--ink)}
+.status-glass-card p{margin:0;font-size:13.5px;line-height:1.95;color:var(--ink-soft)}
+.status-store{margin-top:18px}
+.status-store span{display:inline-block;padding:6px 16px;border-radius:999px;font-size:11px;font-weight:700;color:#8a6a4d;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75)}
+.status-footer{display:block;margin-top:24px;font-size:10px;letter-spacing:.14em;color:#9aa5ae}
+
+@media (prefers-color-scheme: dark) {
+  .store-status-screen{background:linear-gradient(158deg,#0e141b 0%,#17222d 46%,#0f1720 100%)}
+  .store-status-screen:before{background:radial-gradient(circle,rgba(244,123,55,.17),transparent 68%)}
+  .store-status-screen:after{background:radial-gradient(circle,rgba(77,163,232,.14),transparent 68%)}
+  .status-glass-card{background:rgba(22,30,39,.55);border:1px solid rgba(255,255,255,.14);box-shadow:0 32px 84px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.16)}
+  .status-icon{color:#ffa46b;background:linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 26px rgba(255,140,80,.14),inset 0 1px 0 rgba(255,255,255,.22)}
+  .store-status-screen[data-status="banned"] .status-icon{color:#ff8f84;box-shadow:0 10px 26px rgba(255,110,100,.14),inset 0 1px 0 rgba(255,255,255,.22)}
+  .status-glass-card h1{color:#eef3f8}
+  .status-glass-card p{color:rgba(226,236,244,.74)}
+  .status-store span{color:rgba(255,196,150,.9);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16)}
+  .status-footer{color:rgba(200,214,226,.42)}
+}
+
+/* ===== Returns photo picker ===== */
+.returns-photos{display:grid;gap:7px}
+.returns-photos-label{font-size:11px;font-weight:700}
+.returns-photos-list{display:flex;gap:8px;flex-wrap:wrap}
+.returns-photos-list:empty{display:none}
+.returns-photo{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;border:1px solid #e5e7e9;background:#f7f8f8}
+.returns-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.returns-photo-remove{position:absolute;top:3px;left:3px;width:20px;height:20px;border:0;border-radius:50%;background:#232d38cc;color:#fff;font-size:13px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.returns-photo-remove:hover{background:#c45222}
+.returns-photo-add{padding:10px 13px;border:1.5px dashed #d9dde1;border-radius:9px;background:#fafbfc;color:#5a6672;font-size:11.5px;font-weight:700;cursor:pointer;transition:.15s}
+.returns-photo-add:hover{border-color:#f47b37;color:#d96025;background:#fff7f1}
