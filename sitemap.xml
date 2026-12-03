@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://salesexpress05-crypto.github.io/Sales-Express-Storefront/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://salesexpress05-crypto.github.io/Sales-Express-Storefront/?store=s_2b53eaf5319a45f5b48ed646b8864ef6</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://salesexpress05-crypto.github.io/Sales-Express-Storefront/?store=s_2b53eaf5319a45f5b48ed646b8864ef6&amp;p=Njk0MTI5MTU0MDUwNg</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+</urlset>
