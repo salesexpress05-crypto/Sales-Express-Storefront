@@ -585,7 +585,22 @@ function renderCartBar(count, total) {
 
 function openCart() { $("cart-overlay").hidden = false; $("cart-drawer").classList.add("open"); $("cart-drawer").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); }
 function closeCart() { $("cart-overlay").hidden = true; $("cart-drawer").classList.remove("open"); $("cart-drawer").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
-function openCheckout() { closeCart(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
+function renderCheckoutItems() {
+  const host = $("checkout-items"); if (!host) return;
+  host.replaceChildren();
+  let count = 0;
+  for (const [code, entry] of state.cart) {
+    count += entry.quantity;
+    const row = document.createElement("div"); row.className = "co-item";
+    const img = document.createElement("img"); img.className = "co-thumb"; img.alt = ""; img.src = (entry.product.images || []).find(validImage) || "";
+    const name = document.createElement("span"); name.className = "co-name"; name.textContent = escapeText(entry.product.name);
+    const qty = document.createElement("b"); qty.className = "co-qty"; qty.textContent = "×" + entry.quantity.toLocaleString("ar-EG");
+    const price = document.createElement("span"); price.className = "co-price"; price.textContent = money(productPrice(entry.product) * entry.quantity);
+    row.append(img, name, qty, price); host.append(row);
+  }
+  host.hidden = count === 0;
+}
+function openCheckout() { closeCart(); renderCheckoutItems(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
 function closeCheckout() { $("checkout-overlay").hidden = true; $("checkout-modal").classList.remove("open"); $("checkout-modal").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
 
 // A WhatsApp handoff lets the customer reach the shop with the order details already written.
