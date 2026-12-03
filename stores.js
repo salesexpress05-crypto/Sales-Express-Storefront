@@ -35,6 +35,7 @@
   var safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/, imgOk = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
   var PAGE = 24, items = [], lastKey = null, done = false, loading = false, started = false, failed = false;
   var WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6Z"></path><path d="M9 8.5c.6 2.6 2 4 4.5 4.8l1-1.2 2 .9c-.2 1.3-1.3 2.1-2.5 2-3.8-.4-6.6-3.1-7.2-6.8-.2-1.2.7-2.4 2-2.5l.8 2z"></path></svg>';
+  var SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 4m-4-4-4 4m4-4v11"></path><path d="M5 12v7h14v-7"></path></svg>';
   // Same normalization as the store page: Egyptian local numbers become international wa.me targets.
   function waNumber(raw) {
     var d = String(raw || "").replace(/[^0-9]/g, "");
@@ -92,6 +93,7 @@
     var p = place(s.address); if (p) meta.append(el("small", "store-place", p));
     if (s.updated) meta.append(el("small", "store-upd", "آخر تحديث " + ago(s.updated)));
     var wa = waNumber(s.phone);
+    var acts = null;
     if (wa) {
       var wb = el("button", "store-wa"); wb.type = "button";
       wb.setAttribute("aria-label", "تواصل مع " + s.name + " عبر واتساب");
@@ -101,16 +103,32 @@
         ev.preventDefault(); ev.stopPropagation();
         window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent("مرحباً " + s.name + "، أريد الاستفسار عن منتجاتكم"), "_blank", "noopener");
       });
-      meta.append(wb);
+      acts = el("div", "store-acts"); acts.append(wb);
     }
+    var sh = el("button", "store-share"); sh.type = "button";
+    sh.setAttribute("aria-label", "مشاركة رابط متجر " + s.name);
+    sh.innerHTML = SHARE_ICON;
+    var shLabel = el("span", "", "مشاركة"); sh.append(shLabel);
+    sh.addEventListener("click", function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      var url = location.origin + location.pathname + "?store=" + encodeURIComponent(s.key);
+      function copied() { shLabel.textContent = "تم نسخ الرابط"; setTimeout(function () { shLabel.textContent = "مشاركة"; }, 1800); }
+      if (navigator.share) { navigator.share({ title: s.name, url: url }).catch(function () {}); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(copied, function () {}); }
+    });
+    if (!acts) acts = el("div", "store-acts");
+    acts.append(sh); meta.append(acts);
     var go = el("span", "store-go", "زيارة المتجر ←");
     a.append(logo, meta, go); return a;
   }
   function skeletons() { grid.textContent = ""; for (var i = 0; i < 4; i++) { var s = el("div", "store-card skeleton"); s.setAttribute("aria-hidden", "true"); s.append(el("span", "store-logo"), el("div", "sk-line"), el("div", "sk-line short")); grid.append(s); } }
   function view() {
-    var q = search.value.trim().toLocaleLowerCase("ar"), cat = catSel.value, so = sortSel.value;
+    var q = norm(search.value).toLocaleLowerCase("ar"), cat = catSel.value, so = sortSel.value;
     var area = areaSel ? areaSel.value : "";
-    var list = items.filter(function (s) { return (!q || s.name.toLocaleLowerCase("ar").indexOf(q) > -1) && (!cat || s.cats.indexOf(cat) > -1) && (!area || s.area === area); });
+    var list = items.filter(function (s) {
+      var hay = norm(s.name + " " + s.cats.join(" ") + " " + s.address).toLocaleLowerCase("ar");
+      return (!q || hay.indexOf(q) > -1) && (!cat || s.cats.indexOf(cat) > -1) && (!area || s.area === area);
+    });
     list.sort(function (x, y) {
       if (so === "products") return (y.count || 0) - (x.count || 0) || x.name.localeCompare(y.name, "ar");
       if (so === "name") return x.name.localeCompare(y.name, "ar");
