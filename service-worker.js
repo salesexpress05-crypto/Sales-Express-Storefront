@@ -2,7 +2,7 @@
    Rules: never touch Firebase or any cross-origin request, never cache a POST,
    always prefer the network for pages so a new release shows up at once, and fall
    back to the cache only when the network is unavailable. */
-const CACHE = "se-static-v1";
+const CACHE = "se-static-v2";
 const SHELL = [
   "./",
   "./index.html",
@@ -14,9 +14,9 @@ const SHELL = [
   "./product-frame.js",
   "./frame.css",
   "./manifest.webmanifest",
-  "./assets/sales-express.png",
-  "./assets/icons/icon-192.png",
-  "./assets/icons/icon-512.png"
+  "https://se-push.salesexpress05.workers.dev/assets/sales-express.png",
+  "https://se-push.salesexpress05.workers.dev/assets/icons/icon-192.png",
+  "https://se-push.salesexpress05.workers.dev/assets/icons/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
