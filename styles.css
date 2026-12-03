@@ -709,3 +709,22 @@ body::after{background:
   .marketing-copy h1 em,.section-intro h2 em{background:linear-gradient(100deg,#ffa46b,#f47b37 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
   .workflow-layout .eyebrow{color:#ffc9a3}
 }
+
+/* v5.9: stores directory + download cards polish */
+.store-card{position:relative;overflow:hidden}
+.store-card::after{content:"";position:absolute;inset-inline:0;top:0;height:3px;background:linear-gradient(90deg,#ff8a4c,#f0612a);opacity:0;transition:opacity .25s}
+.store-card:hover::after{opacity:1}
+.store-card .store-logo{box-shadow:0 8px 18px #252e3926}
+.store-go{transition:transform .2s,color .2s}
+.store-card:hover .store-go{transform:translateX(-4px);color:#b34a12}
+.dl-btn:not(.is-soon){background:linear-gradient(180deg,#ffffff,#fff2e8);box-shadow:0 10px 24px #f4642b38;border:1px solid #ffd9c2}
+.dl-btn:not(.is-soon):hover{background:linear-gradient(180deg,#ffffff,#ffe9db);box-shadow:0 14px 28px #f4642b4a}
+.dl-btn:not(.is-soon) small{color:#d96025;font-weight:800;font-size:11px}
+@media (prefers-color-scheme: dark){
+.dl-btn:not(.is-soon){background:linear-gradient(180deg,#263342,#1c2835);border:1px solid #f4642b55;color:#ffe9db;box-shadow:0 10px 24px #00000055}
+.dl-btn:not(.is-soon):hover{background:linear-gradient(180deg,#2d3c4e,#222f3d);color:#fff}
+.dl-btn:not(.is-soon) small{color:#ffb88f}
+.store-card:hover .store-go{color:#ffb88f}
+.store-card .store-logo{box-shadow:0 8px 18px #00000066}
+}
+@media (prefers-reduced-motion: reduce){.store-go,.store-card::after{transition:none}}
