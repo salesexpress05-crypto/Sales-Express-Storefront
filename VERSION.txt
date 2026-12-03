@@ -2,3 +2,4 @@ Sales Express Storefront source
 version: v5.24 (20261203z4)
 updated: 2026-12-03
 notes: orders heading wording, Android install guide, clickable store cards
+build: redeploy
