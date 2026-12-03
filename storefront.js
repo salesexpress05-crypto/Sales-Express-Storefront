@@ -324,6 +324,7 @@ function text(element, value) { element.textContent = value ?? ""; }
 function money(value) { return `${Number(value || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 })} ج.م`; }
 function escapeText(value) { return String(value ?? ""); }
 function productPrice(product) { return Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); }
+function discountPercent(product) { const full = Number(product.price || 0), sale = Number(product.discountPrice || 0); return full > 0 && sale > 0 && sale < full ? Math.round((1 - sale / full) * 100) : 0; }
 function validImage(value) { return typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(value); }
 function validVideo(value) { try { const url = new URL(value); return url.protocol === "https:" && /\.(mp4|webm|ogg)$/i.test(url.pathname); } catch { return false; } }
 
@@ -360,10 +361,15 @@ function chooseCategory(key) { state.activeCategory = key; renderCategories(); r
 
 function renderProducts() {
   const query = $("search-input").value.trim().toLocaleLowerCase("ar");
+  const sortMode = $("sp-sort") ? $("sp-sort").value : "featured";
   const visibleCategoryIds = new Set(state.categories.map((item) => item.key));
   const products = state.products.filter((product) => product.visible !== false && visibleCategoryIds.has(product.categoryKey))
     .filter((product) => state.activeCategory === "all" || product.categoryKey === state.activeCategory)
     .filter((product) => !query || `${product.name} ${product.description || ""} ${product.code || ""} ${product.categoryName || ""}`.toLocaleLowerCase("ar").includes(query));
+  if (sortMode === "priceAsc") products.sort((a, b) => productPrice(a) - productPrice(b) || String(a.name).localeCompare(String(b.name), "ar"));
+  else if (sortMode === "priceDesc") products.sort((a, b) => productPrice(b) - productPrice(a) || String(a.name).localeCompare(String(b.name), "ar"));
+  else if (sortMode === "discount") products.sort((a, b) => discountPercent(b) - discountPercent(a) || productPrice(a) - productPrice(b));
+  else if (sortMode === "name") products.sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
   const grid = $("product-grid"); grid.replaceChildren();
   text($("product-count"), `${products.length.toLocaleString("ar-EG")} منتج`);
   text($("section-title"), state.activeCategory === "all" ? "منتجات مختارة لك" : state.categories.find((item) => item.key === state.activeCategory)?.name || "منتجات القسم");
@@ -705,6 +711,7 @@ async function loadStore() {
 }
 
 $("search-input").addEventListener("input", renderProducts);
+if ($("sp-sort")) $("sp-sort").addEventListener("change", renderProducts);
 $("cart-open").addEventListener("click", openCart); $("cart-close").addEventListener("click", closeCart); $("cart-overlay").addEventListener("click", closeCart);
 $("checkout-open").addEventListener("click", openCheckout); $("checkout-close").addEventListener("click", closeCheckout); $("checkout-overlay").addEventListener("click", closeCheckout);
 $("checkout-form").addEventListener("submit", submitCheckout);
