@@ -88,21 +88,60 @@ async function cancelOrder(order) {
   order.status = "Cancelled"; order.updatedAtUtc = new Date().toISOString();
   const history = readOrderHistory(); saveOrderHistory(history); renderOrderHistory();
 }
+function reorderOrder(order) {
+  const items = Array.isArray(order.items) ? order.items : [];
+  let added = 0;
+  for (const item of items) {
+    const product = state.products.find((entry) => entry.code === item.code);
+    if (!product) continue;
+    const current = state.cart.get(product.code);
+    const quantity = Math.min(99, (current ? current.quantity : 0) + Math.max(1, Number(item.quantity) || 1));
+    state.cart.set(product.code, { product, quantity }); added += 1;
+  }
+  renderCart();
+  if (added) { toast(`تمت إضافة ${added.toLocaleString("ar-EG")} صنف من الطلب إلى السلة`); openCart(); }
+  else toast("المنتجات في الطلب ده مش متاحة حاليًا");
+}
 function renderOrderHistory() {
   const host = $("order-history-list"); host.replaceChildren();
   const orders = readOrderHistory(); $("customer-orders").hidden = orders.length === 0;
   for (const order of orders) {
     const card = document.createElement("article"); card.className = "history-card";
-    const details = document.createElement("div");
+    const details = document.createElement("div"); details.className = "history-body";
+    const head = document.createElement("div"); head.className = "history-head";
     const heading = document.createElement("strong"); heading.textContent = `طلب ${order.id.slice(-7)}`;
-    const meta = document.createElement("p"); meta.textContent = `${new Date(order.createdAtUtc).toLocaleString("ar-EG")} · ${order.itemCount} صنف · ${money(order.total)}`;
-    const status = document.createElement("span");
-    status.className = `history-status ${order.status === "Cancelled" ? "cancelled" : "pending"}`;
+    const tone = order.status === "Cancelled" ? "cancelled" : order.status === "Delivered" ? "done" : order.status === "Confirmed" ? "confirmed" : "pending";
+    const status = document.createElement("span"); status.className = `history-status ${tone}`;
     status.textContent = order.status === "Cancelled" ? "تم الإلغاء" : order.status === "Confirmed" ? "تم تأكيد طلبك" : order.status === "Delivered" ? "تم تنفيذ الطلب" : "قيد المراجعة";
-    details.append(heading, meta, status); if (order.status === "Cancelled" && order.storeNote) { const note = document.createElement("p"); note.className = "history-note"; note.textContent = `سبب الإلغاء: ${order.storeNote}`; details.append(note); }
+    head.append(heading, status); details.append(head);
+    const meta = document.createElement("p"); meta.className = "history-meta";
+    meta.textContent = `${new Date(order.createdAtUtc).toLocaleString("ar-EG")} · ${order.itemCount} صنف · ${money(order.total)}`;
+    details.append(meta);
+    const items = Array.isArray(order.items) ? order.items : [];
+    if (items.length) {
+      const strip = document.createElement("div"); strip.className = "history-thumbs";
+      items.slice(0, 4).forEach((item) => {
+        const product = state.products.find((entry) => entry.code === item.code);
+        const src = product ? (product.images || []).find(validImage) : "";
+        if (src) { const img = document.createElement("img"); img.className = "history-thumb"; img.alt = item.name || ""; img.src = src; strip.append(img); }
+        else { const ph = document.createElement("span"); ph.className = "history-thumb is-empty"; ph.setAttribute("aria-hidden", "true"); ph.textContent = String(item.name || "?").trim().charAt(0); strip.append(ph); }
+      });
+      if (items.length > 4) { const more = document.createElement("span"); more.className = "history-thumb is-more"; more.textContent = "+" + (items.length - 4).toLocaleString("ar-EG"); strip.append(more); }
+      details.append(strip);
+    }
+    if (order.status === "Cancelled" && order.storeNote) { const note = document.createElement("p"); note.className = "history-note"; note.textContent = `سبب الإلغاء: ${order.storeNote}`; details.append(note); }
     card.append(details);
-    if (order.status === "New") { const cancel = document.createElement("button"); cancel.className = "cancel-order"; cancel.type = "button"; cancel.textContent = "إلغاء الطلب"; cancel.addEventListener("click", async () => { cancel.disabled = true; try { await cancelOrder(order); } catch (error) { cancel.disabled = false; alert(error.message); } }); card.append(cancel); }
+    const actions = document.createElement("div"); actions.className = "history-actions";
+    const again = document.createElement("button"); again.className = "reorder-btn"; again.type = "button"; again.textContent = "أضف للسلة تاني";
+    again.addEventListener("click", () => reorderOrder(order)); actions.append(again);
+    if (order.status === "New") { const cancel = document.createElement("button"); cancel.className = "cancel-order"; cancel.type = "button"; cancel.textContent = "إلغاء الطلب"; cancel.addEventListener("click", async () => { cancel.disabled = true; try { await cancelOrder(order); } catch (error) { cancel.disabled = false; alert(error.message); } }); actions.append(cancel); }
+    card.append(actions);
     host.append(card);
+  }
+  if (orders.length && !activeReturnPolicy()) {
+    const foot = document.createElement("p"); foot.className = "history-footnote";
+    foot.textContent = "الاسترجاع غير متاح لهذا المتجر حاليًا. لو محتاج ترجّع حاجة، تواصل مع المتجر مباشرة.";
+    host.append(foot);
   }
 }
 
