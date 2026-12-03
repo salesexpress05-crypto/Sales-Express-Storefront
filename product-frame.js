@@ -69,7 +69,7 @@ function renderStore(store) {
   if (socialRow.children.length) content.append(socialRow);
   const foot = element("div", "store-info-note", "الطلبات تُرسل مباشرة إلى المتجر. السعر المعروض لا يشمل التوصيل."); content.append(foot);
 }
-function renderProduct(product, storeName) {
+function renderProduct(product, storeName, related) {
   content.replaceChildren(); content.className = "frame-content product-detail-content";
   const images = Array.isArray(product.images) ? product.images.filter(validImage) : [];
   const gallery = element("section", "detail-gallery");
@@ -112,11 +112,28 @@ function renderProduct(product, storeName) {
   const videoUrl = safeVideoUrl(product.videoUrl);
   if (videoUrl) { const videoBlock = element("section", "detail-video-block"); videoBlock.append(element("h2", "", "فيديو المنتج")); const video = document.createElement("video"); video.controls = true; video.playsInline = true; video.preload = "metadata"; video.src = videoUrl; videoBlock.append(video); info.append(videoBlock); }
   info.append(stepper, add, share, ask); content.append(gallery, info);
+  if (related.length) {
+    const block = element("section", "detail-related");
+    block.append(element("h2", "", "منتجات من نفس القسم"));
+    const row = element("div", "detail-related-row");
+    related.forEach((item) => {
+      const card = document.createElement("button"); card.type = "button"; card.className = "detail-related-card";
+      card.setAttribute("aria-label", `عرض ${item.name || "المنتج"}`);
+      if (item.image) { const img = document.createElement("img"); img.src = item.image; img.alt = ""; img.loading = "lazy"; card.append(img); }
+      else { const ph = element("span", "detail-related-ph", (item.name || "?").trim().charAt(0)); card.append(ph); }
+      card.append(element("span", "detail-related-name", item.name || ""));
+      const price = Number(item.discountPrice) > 0 ? Number(item.discountPrice) : Number(item.price || 0);
+      card.append(element("span", "detail-related-price", money(price)));
+      card.addEventListener("click", () => send("open-product", item.code));
+      row.append(card);
+    });
+    block.append(row); content.append(block);
+  }
 }
 function showPayload(payload) {
   payloadReceived = true;
   if (payload.view === "store") renderStore(payload.store || {});
-  else if (payload.view === "product") renderProduct(payload.product || {}, payload.storeName);
+  else if (payload.view === "product") renderProduct(payload.product || {}, payload.storeName, Array.isArray(payload.related) ? payload.related : []);
   else { payloadReceived = false; renderFallback(); return; }
   content.hidden = false; finishFrameLoading();
 }
