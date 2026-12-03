@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.31 (20261204b2)
+version: v5.32 (20261204b3)
 updated: 2026-12-04
-notes: app-mode hides marketing chrome on both breakpoints, single store counter, app-style store cards
+notes: app-style store page bar with back control to the directory
