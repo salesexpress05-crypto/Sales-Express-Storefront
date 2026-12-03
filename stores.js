@@ -281,7 +281,7 @@ function makeClickable(card) {
       countEl.textContent = items.length ? (filtered ? arCount(list.length) + " من " + items.length : arCount(items.length)) : "";
     }
     var al = document.getElementById("stores-appline-text");
-    if (al) al.textContent = ((areaSel && areaSel.value) || "كل المناطق") + " · " + (items.length ? arCount(items.length) : "مفيش متاجر معروضة");
+    if (al) al.textContent = (areaSel && areaSel.value) || "كل المناطق";
     renderChips();
     if (!list.length) {
       if (psOpen) say("");
