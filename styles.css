@@ -783,3 +783,11 @@ body::after{background:
 .se-recent-card img{width:100%;height:66px;object-fit:contain;border-radius:8px;background:#f7f8fa}
 .se-recent-ph{height:66px;display:grid;place-items:center;border-radius:8px;background:#f7f8fa;color:#b8582b;font-weight:800;font-size:18px}
 .se-recent-name{font-size:11px;color:#3d4750;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* ---------- site-additions: floating cart bar ---------- */
+.se-cartbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1200;display:flex;flex-wrap:nowrap;align-items:center;gap:12px;padding:11px 18px;border:0;border-radius:999px;background:#232d38;color:#fff;font:inherit;font-size:13px;font-weight:700;box-shadow:0 16px 36px rgba(15,23,30,.32);cursor:pointer;max-width:calc(100vw - 24px);white-space:nowrap}
+.se-cartbar:hover{background:#16202a}
+.se-cartbar-label{opacity:.85;white-space:nowrap}
+.se-cartbar-total{font-size:14px;font-weight:800;white-space:nowrap}
+.se-cartbar-go{color:#ffd9bf;white-space:nowrap}
+@media(max-width:620px){.se-cartbar{bottom:14px;padding:10px 15px;font-size:12.5px;gap:9px}}
