@@ -1042,3 +1042,16 @@ body.app-mode #app-footer .footer-bottom{border-top:1px solid #e7eaee;padding:10
   body.app-mode .app-site-link{background:#16202b;border-color:#2a3644;color:#dbe4ec}
   body.app-mode #app-footer .footer-bottom{border-color:#22303e}
 }
+
+/* v5.32: app-style store page bar */
+.sp-appbar{position:sticky;top:0;z-index:28;display:flex;align-items:center;gap:10px;padding:10px 0;background:#f4f6f7f2;backdrop-filter:blur(10px);border-bottom:1px solid #e7eaee;margin-bottom:8px}
+.sp-back{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid #e7eaee;color:#3d4a55;font-size:12px;font-weight:800;text-decoration:none;transition:.18s}
+.sp-back:hover{border-color:#f0b795;color:#b34a12}
+.sp-appbar-name{font-size:12.5px;font-weight:800;color:#26313c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:620px){.sp-appbar{padding:8px 0}.sp-back{min-height:33px;padding:0 11px;font-size:11px}.sp-appbar-name{font-size:11.5px}}
+@media(prefers-color-scheme:dark){
+  .sp-appbar{background:#0f1720f2;border-color:#22303e}
+  .sp-back{background:#16202b;border-color:#2a3644;color:#dbe4ec}
+  .sp-back:hover{border-color:#f4642b;color:#ffb88f}
+  .sp-appbar-name{color:#eef3f8}
+}
