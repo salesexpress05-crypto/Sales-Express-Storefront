@@ -3,6 +3,7 @@
   var grid = document.getElementById("stores-grid"); if (!grid) return;
   var status = document.getElementById("stores-status"), more = document.getElementById("stores-more"), search = document.getElementById("stores-search");
   var catSel = document.getElementById("stores-cat"), sortSel = document.getElementById("stores-sort"), countEl = document.getElementById("stores-count"), reset = document.getElementById("stores-reset");
+  var areaSel = document.getElementById("stores-area");
   var safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/, imgOk = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
   var PAGE = 24, items = [], lastKey = null, done = false, loading = false, started = false, failed = false;
   function base() { return String(window.firebaseDatabaseUrl || "").replace(/\/$/, ""); }
@@ -13,6 +14,16 @@
   function safe(p) { return get(p).catch(function (e) { if (e && (e.code === 401 || e.code === 403)) throw e; return null; }); }
   function str(v, n) { return typeof v === "string" ? v.trim().slice(0, n) : ""; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  // The store address is free text written by the merchant ("الزمالك 35 ابو الفدا"), so the area is
+  // matched against the names Egyptian shops actually use instead of guessing from the first word.
+  var AREAS = ["الزمالك","المعادي","مدينة نصر","مصر الجديدة","وسط البلد","شبرا","المهندسين","الدقي","العجوزة","الهرم","فيصل","حلوان","التجمع الخامس","التجمع الأول","الرحاب","مدينتي","الشيخ زايد","٦ أكتوبر","6 أكتوبر","حدائق الأهرام","شبرا الخيمة","عين شمس","المرج","السلام","العبور","بلبيس","القاهرة","الجيزة","الإسكندرية","المنصورة","طنطا","الزقازيق","بنها","دمياط","بورسعيد","الإسماعيلية","السويس","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","الغردقة","شرم الشيخ","مرسى مطروح"];
+  function norm(v) { return String(v || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/[ىي]/g, "ي").replace(/\s+/g, " ").trim(); }
+  function areaOf(addr) {
+    if (!addr || /^https?:\/\//i.test(addr)) return "";
+    var text = norm(addr);
+    for (var i = 0; i < AREAS.length; i++) { if (text.indexOf(norm(AREAS[i])) > -1) return AREAS[i]; }
+    return "";
+  }
   function place(addr) {
     if (!addr) return "";
     if (/^https?:\/\//i.test(addr)) return "الموقع على الخريطة";
@@ -42,7 +53,8 @@
   function skeletons() { grid.textContent = ""; for (var i = 0; i < 4; i++) { var s = el("div", "store-card skeleton"); s.setAttribute("aria-hidden", "true"); s.append(el("span", "store-logo"), el("div", "sk-line"), el("div", "sk-line short")); grid.append(s); } }
   function view() {
     var q = search.value.trim().toLocaleLowerCase("ar"), cat = catSel.value, so = sortSel.value;
-    var list = items.filter(function (s) { return (!q || s.name.toLocaleLowerCase("ar").indexOf(q) > -1) && (!cat || s.cats.indexOf(cat) > -1); });
+    var area = areaSel ? areaSel.value : "";
+    var list = items.filter(function (s) { return (!q || s.name.toLocaleLowerCase("ar").indexOf(q) > -1) && (!cat || s.cats.indexOf(cat) > -1) && (!area || s.area === area); });
     list.sort(function (x, y) {
       if (so === "products") return (y.count || 0) - (x.count || 0) || x.name.localeCompare(y.name, "ar");
       if (so === "name") return x.name.localeCompare(y.name, "ar");
@@ -58,9 +70,21 @@
     catSel.value = names.indexOf(cur) > -1 ? cur : "";
     catSel.disabled = !names.length;
   }
+  function fillAreas() {
+    if (!areaSel) return;
+    var cur = areaSel.value, set = {};
+    items.forEach(function (s) { if (s.area) set[s.area] = (set[s.area] || 0) + 1; });
+    var names = Object.keys(set).sort(function (a, b) { return set[b] - set[a] || a.localeCompare(b, "ar"); });
+    areaSel.textContent = ""; var o = el("option", "", "كل المناطق"); o.value = ""; areaSel.append(o);
+    names.forEach(function (n) { var x = el("option", "", n + " (" + set[n] + ")"); x.value = n; areaSel.append(x); });
+    areaSel.value = names.indexOf(cur) > -1 ? cur : "";
+    // One area is not a filter: only offer it when there is something to choose between.
+    areaSel.disabled = names.length < 2;
+    areaSel.hidden = names.length < 2;
+  }
   function render() {
     grid.textContent = ""; var list = view(); list.forEach(function (s) { grid.append(card(s)); });
-    var filtered = !!(search.value.trim() || catSel.value);
+    var filtered = !!(search.value.trim() || catSel.value || (areaSel && areaSel.value));
     reset.hidden = !filtered;
     countEl.textContent = items.length ? (filtered ? list.length + " من " + items.length + " متجر" : items.length + " متجر") : "";
     if (!list.length) say(items.length ? "لا توجد متاجر تطابق البحث أو القسم المحدد. جرّب كلمة أخرى أو امسح الفلاتر." : (done && !failed ? "لا توجد متاجر معروضة حاليًا. عند تفعيل المتاجر ستظهر هنا." : "")); else say("");
@@ -72,7 +96,7 @@
     return Promise.all([safe(root + "/categories.json"), safe(root + "/products.json?shallow=true"), safe(root + "/settings/address.json")]).then(function (r) {
       if (r[0] && typeof r[0] === "object") { var seen = {}; Object.keys(r[0]).forEach(function (ck) { var n = r[0][ck] && str(r[0][ck].name, 40); if (n && !seen[n]) { seen[n] = 1; o.cats.push(n); } }); }
       if (r[1] && typeof r[1] === "object") o.count = Object.keys(r[1]).length; else if (r[1] === null) o.count = 0;
-      o.address = str(r[2], 200); return o;
+      o.address = str(r[2], 200); o.area = areaOf(o.address); return o;
     });
   }
   function load() {
@@ -88,7 +112,7 @@
         if (!safeId.test(k) || !v || typeof v.name !== "string" || !v.name.trim() || v.hidden === true) return;
         jobs.push(enrich(k, v));
       });
-      return Promise.all(jobs).then(function (rows) { rows.forEach(function (r) { items.push(r); }); fillCats(); render(); });
+      return Promise.all(jobs).then(function (rows) { rows.forEach(function (r) { items.push(r); }); fillCats(); fillAreas(); render(); });
     }).catch(function (e) {
       failed = true; grid.textContent = "";
       if (e && (e.code === 401 || e.code === 403)) { done = true; more.hidden = true; say("قائمة المتاجر ستظهر هنا قريبًا."); }
@@ -97,7 +121,8 @@
   }
   function start() { if (!started) { started = true; load(); } }
   search.addEventListener("input", render); catSel.addEventListener("change", render); sortSel.addEventListener("change", render);
-  reset.addEventListener("click", function () { search.value = ""; catSel.value = ""; render(); });
+  if (areaSel) areaSel.addEventListener("change", render);
+  reset.addEventListener("click", function () { search.value = ""; catSel.value = ""; if (areaSel) areaSel.value = ""; render(); });
   more.addEventListener("click", load);
   if ("IntersectionObserver" in window) { new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { start(); o.disconnect(); } }, { rootMargin: "300px" }).observe(grid); } else start();
   document.querySelectorAll('a[href="#stores"]').forEach(function (a) { a.addEventListener("click", start); });
