@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://salesexpress05-crypto.github.io/Sales-Express-Storefront/sitemap.xml
