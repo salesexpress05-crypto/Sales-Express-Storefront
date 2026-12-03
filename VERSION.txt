@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.21 (20261203z)
+version: v5.21 (20261203z1)
 updated: 2026-12-03
 notes: store WhatsApp button + full-screen product photo zoom (batch 7)
