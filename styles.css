@@ -702,3 +702,10 @@ body::after{background:
   .sp-stats span{color:#eef3f8;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);box-shadow:none}
   .footer-powered{color:#93a1ad}
 }
+
+/* ===== Dark-mode contrast fixes round 3 (v5.8) ===== */
+@media (prefers-color-scheme: dark){
+  .privacy-card a{color:#f4a272}
+  .marketing-copy h1 em,.section-intro h2 em{background:linear-gradient(100deg,#ffa46b,#f47b37 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .workflow-layout .eyebrow{color:#ffc9a3}
+}
