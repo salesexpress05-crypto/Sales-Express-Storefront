@@ -4,6 +4,8 @@
   var status = document.getElementById("stores-status"), more = document.getElementById("stores-more"), search = document.getElementById("stores-search");
   var catSel = document.getElementById("stores-cat"), sortSel = document.getElementById("stores-sort"), countEl = document.getElementById("stores-count"), reset = document.getElementById("stores-reset");
   var areaSel = document.getElementById("stores-area");
+  var chipsEl = document.getElementById("stores-chips");
+  function arCount(n) { if (n === 1) return "متجر واحد"; if (n === 2) return "متجران"; if (n >= 3 && n <= 10) return n + " متاجر"; return n + " متجرًا"; }
   var safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/, imgOk = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
   var PAGE = 24, items = [], lastKey = null, done = false, loading = false, started = false, failed = false;
   function base() { return String(window.firebaseDatabaseUrl || "").replace(/\/$/, ""); }
@@ -88,12 +90,39 @@
     areaSel.disabled = names.length < 2;
     areaSel.hidden = names.length < 2;
   }
+  function renderChips() {
+    if (!chipsEl) return;
+    var set = {};
+    items.forEach(function (s) { s.cats.forEach(function (c) { set[c] = (set[c] || 0) + 1; }); });
+    var names = Object.keys(set).sort(function (a, b) { return set[b] - set[a] || a.localeCompare(b, "ar"); }).slice(0, 10);
+    if (names.length < 2) { chipsEl.hidden = true; chipsEl.textContent = ""; return; }
+    var cur = catSel.value;
+    chipsEl.textContent = ""; chipsEl.hidden = false;
+    function chip(label, value, count) {
+      var b = el("button", "stores-chip", label); b.type = "button";
+      b.setAttribute("aria-pressed", value === cur ? "true" : "false");
+      if (count !== undefined) { var n = el("b", "", String(count)); b.append(n); }
+      b.addEventListener("click", function () { catSel.value = value; render(); });
+      return b;
+    }
+    chipsEl.append(chip("كل المتاجر", "", items.length));
+    names.forEach(function (n) { chipsEl.append(chip(n, n, set[n])); });
+  }
   function render() {
     grid.textContent = ""; var list = view(); list.forEach(function (s) { grid.append(card(s)); });
     var filtered = !!(search.value.trim() || catSel.value || (areaSel && areaSel.value));
     reset.hidden = !filtered;
-    countEl.textContent = items.length ? (filtered ? list.length + " من " + items.length + " متجر" : items.length + " متجر") : "";
-    if (!list.length) say(items.length ? "لا توجد متاجر تطابق البحث أو القسم المحدد. جرّب كلمة أخرى أو امسح الفلاتر." : (done && !failed ? "لا توجد متاجر معروضة حاليًا. عند تفعيل المتاجر ستظهر هنا." : "")); else say("");
+    countEl.textContent = items.length ? (filtered ? arCount(list.length) + " من " + items.length : arCount(items.length)) : "";
+    renderChips();
+    if (!list.length) {
+      if (items.length) {
+        var box = el("div", "stores-empty");
+        box.append(el("strong", "", "مفيش متجر مطابق"), el("p", "", "جرّب كلمة تانية أو قسم مختلف، أو امسح الفلاتر واعرض كل المتاجر."));
+        var clear = el("button", "stores-empty-btn", "امسح الفلاتر"); clear.type = "button";
+        clear.addEventListener("click", function () { search.value = ""; catSel.value = ""; if (areaSel) areaSel.value = ""; render(); });
+        box.append(clear); grid.append(box); say("");
+      } else say(done && !failed ? "لا توجد متاجر معروضة حاليًا. عند تفعيل المتاجر ستظهر هنا." : "");
+    } else say("");
     more.hidden = done;
   }
   function enrich(k, v) {
