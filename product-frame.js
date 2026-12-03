@@ -92,10 +92,13 @@ function renderProduct(product, storeName) {
   else { const mark = element("span", "detail-store-fallback", "م"); mark.setAttribute("aria-hidden", "true"); store.append(mark); }
   store.append(element("span", "", `يباع لدى ${storeName || "المتجر"}`));
   const add = element("button", "detail-add-button", "أضف إلى السلة"); add.type = "button"; add.addEventListener("click", () => send("add-to-cart", product.code));
+  const share = element("button", "detail-share-button", "مشاركة المنتج");
+  share.type = "button"; share.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"></path></svg><span>مشاركة المنتج</span>';
+  share.addEventListener("click", () => send("share-product", product.code));
   info.append(category, title, code, priceLine, description, rule, store);
   const videoUrl = safeVideoUrl(product.videoUrl);
   if (videoUrl) { const videoBlock = element("section", "detail-video-block"); videoBlock.append(element("h2", "", "فيديو المنتج")); const video = document.createElement("video"); video.controls = true; video.playsInline = true; video.preload = "metadata"; video.src = videoUrl; videoBlock.append(video); info.append(videoBlock); }
-  info.append(add); content.append(gallery, info);
+  info.append(add, share); content.append(gallery, info);
 }
 function showPayload(payload) {
   payloadReceived = true;
