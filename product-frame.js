@@ -69,6 +69,20 @@ function renderStore(store) {
   if (socialRow.children.length) content.append(socialRow);
   const foot = element("div", "store-info-note", "الطلبات تُرسل مباشرة إلى المتجر. السعر المعروض لا يشمل التوصيل."); content.append(foot);
 }
+/** batch 7: full-screen photo view for the product popup. Click the backdrop, the close button or Escape to leave. */
+function openZoom(src, alt) {
+  const box = element("div", "zoom-overlay");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  const img = document.createElement("img"); img.src = src; img.alt = alt || "صورة المنتج";
+  const close = element("button", "zoom-close", "✕"); close.type = "button"; close.setAttribute("aria-label", "إغلاق الصورة");
+  const onKey = (e) => { if (e.key === "Escape") done(); };
+  function done() { box.remove(); document.removeEventListener("keydown", onKey); }
+  close.addEventListener("click", done);
+  box.addEventListener("click", (e) => { if (e.target === box) done(); });
+  document.addEventListener("keydown", onKey);
+  box.append(close, img); document.body.append(box);
+}
 function renderProduct(product, storeName, related) {
   content.replaceChildren(); content.className = "frame-content product-detail-content";
   const images = Array.isArray(product.images) ? product.images.filter(validImage) : [];
@@ -78,6 +92,16 @@ function renderProduct(product, storeName, related) {
   if (images.length) hero.src = images[0]; else { hero.hidden = true; stage.innerHTML = '<div class="frame-image-placeholder"><svg viewBox="0 0 80 80"><rect x="13" y="18" width="54" height="48" rx="8"/><path d="m18 57 17-18 11 11 8-8 13 16M29 31h.01"/></svg></div>'; }
   stage.append(hero);
   const count = element("span", "gallery-count", `${images.length.toLocaleString("ar-EG")} صورة`); stage.append(count); gallery.append(stage);
+  // batch 7: the photo is small inside the popup - tapping it shows the full frame
+  if (images.length) {
+    stage.classList.add("gallery-zoomable");
+    stage.setAttribute("role", "button");
+    stage.setAttribute("tabindex", "0");
+    stage.setAttribute("aria-label", "تكبير صورة المنتج");
+    const zoom = () => { const src = hero.currentSrc || hero.src; if (src) openZoom(src, product.name || ""); };
+    stage.addEventListener("click", zoom);
+    stage.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zoom(); } });
+  }
   if (images.length > 1) { const thumbs = element("div", "gallery-thumbnails"); images.forEach((src, index) => { const button = document.createElement("button"); button.type = "button"; button.className = index === 0 ? "gallery-thumb active" : "gallery-thumb"; const img = document.createElement("img"); img.src = src; img.alt = `صورة ${index + 1}`; button.append(img); button.addEventListener("click", () => { hero.src = src; thumbs.querySelectorAll(".gallery-thumb").forEach((item) => item.classList.remove("active")); button.classList.add("active"); }); thumbs.append(button); }); gallery.append(thumbs); }
   const info = element("section", "detail-info");
   const category = element("span", "detail-category", product.categoryName || "منتجات المتجر");
