@@ -656,3 +656,49 @@ body::after{background:
 .skeleton,.skel{background:#1a2430}
 .skeleton *,.skel *{background:#222d3a}
 }
+
+/* ===== Dark-mode contrast fixes (v5.8) ===== */
+@media (prefers-color-scheme: dark){
+  .category-panel-head small{color:#f4a272}
+  .category-panel-head strong{color:#eef3f8}
+  .stores-select{color:#e6edf4}
+  .stores-select option{color:#e6edf4;background:#141e29}
+  .stores-search input,.sp-search input{color:#eef3f8}
+  .stores-search input::placeholder,.sp-search input::placeholder{color:#7f8b98}
+  .stores-summary{color:#93a1ad}
+  .store-card{color:#eef3f8}
+  .store-card .store-place,.store-card .store-upd{color:#9aa7b4}
+  .store-card small{color:#f4a272}
+  .app-block-head p{color:#a9b6c2}
+  .shot figcaption{color:#93a1ad}
+  .plan-card li{color:#a9b6c2}
+  .plan-price span{color:#96a3ae}
+  .plan-duration,.plan-kicker{color:#8e9aa7}
+  .payment-note>a,.contact-phone{color:#f4a272}
+  .payment-note small{color:#8e9aa7}
+  .empty-state{color:#9aa7b4}
+  .empty-state h3{color:#e6edf4}
+  .cart-empty{color:#9aa7b4}
+  .sp-main h1{color:#eef3f8}
+  .sp-main p{color:#b3bfca}
+  .sp-btn{color:#dbe4ec}
+  .footer-links b,.footer-contact b{color:#dbe4ec}
+  .footer-links a{color:#b9c4cf}
+  .footer-phone{color:#f4a272}
+  .footer-privacy{color:#aeb9c4}
+  .footer-tag,.footer-brand small{color:#93a1ad}
+  .product-category{color:#e08b58}
+  :root:root .nav-panel-head{color:#eef4f9}
+  :root:root .nav-panel .quiet-close{color:#e6edf4}
+  :root:root .nav-panel .nav-panel-body a,:root:root .nav-panel .nav-panel-body button{color:#dbe4ec}
+  :root:root .nav-panel-body b{color:rgba(255,255,255,.35)}
+}
+
+/* ===== Dark-mode contrast fixes round 2 (v5.8) ===== */
+@media (prefers-color-scheme: dark){
+  :root:root .top-links a{color:#dbe4ec;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.07);box-shadow:none}
+  :root:root .nav-burger{color:#dbe4ec;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.07);box-shadow:none}
+  :root:root .nav-panel .quiet-close{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.07);box-shadow:none}
+  .sp-stats span{color:#eef3f8;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);box-shadow:none}
+  .footer-powered{color:#93a1ad}
+}
