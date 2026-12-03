@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.23 (20261203z3)
+version: v5.24 (20261203z4)
 updated: 2026-12-03
-notes: order history cards with status pills, item thumbnails and reorder-to-cart, returns-unavailable note
+notes: orders heading wording, Android install guide, clickable store cards
