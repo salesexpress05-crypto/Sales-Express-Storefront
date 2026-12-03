@@ -21,7 +21,14 @@
     psearchEl.textContent = "";
     if (!q) { psearchEl.hidden = true; psQuery = ""; psRows = null; return; }
     psearchEl.hidden = false;
-    if (psRunning) { psearchEl.append(el("p", "stores-psearch-status", "بيدوّر في منتجات كل المتاجر، لحظة واحدة…")); return; }
+    if (psRunning) {
+      var sk = el("div", "stores-psearch-store stores-psearch-skel"); sk.setAttribute("aria-hidden", "true");
+      var skName = el("div", "sk-line"); skName.style.maxWidth = "140px";
+      var sk1 = el("div", "sk-line"), sk2 = el("div", "sk-line short");
+      sk.append(skName, sk1, sk2);
+      psearchEl.append(el("p", "stores-psearch-status", "بيدوّر في منتجات كل المتاجر…"), sk);
+      return;
+    }
     if (psRows && psQuery === q) { renderPSearchRows(q); return; }
     var btn = el("button", "stores-psearch-btn", "ابحث عن «" + q.slice(0, 40) + "» في منتجات كل المتاجر");
     btn.type = "button";
@@ -30,7 +37,7 @@
   }
   function runPSearch(q) {
     if (psRunning || !items.length) return;
-    psRunning = true; psQuery = q; psRows = null; renderPSearch();
+    psRunning = true; psQuery = q; psRows = null; renderPSearch(); render();
     Promise.all(items.map(function (s) {
       if (prodCache[s.key] !== undefined) return Promise.resolve({ s: s, prods: prodCache[s.key] });
       return get("storefrontPublic/" + encodeURIComponent(s.key) + "/products.json").then(function (data) {
@@ -48,17 +55,23 @@
         if (!r.prods) return { s: r.s, matches: null };
         return { s: r.s, matches: r.prods.filter(function (p) { return normQ(p.name + " " + p.cat + " " + p.code).indexOf(nq) > -1; }) };
       });
-      renderPSearch();
+      renderPSearch(); render();
     });
   }
+  function psTotals() {
+    var t = { total: 0, withMatch: 0, failed: 0 };
+    (psRows || []).forEach(function (r) { if (r.matches === null) { t.failed++; return; } if (r.matches.length) { t.withMatch++; t.total += r.matches.length; } });
+    return t;
+  }
   function renderPSearchRows(q) {
-    var total = 0, withMatch = 0, failed = 0;
-    psRows.forEach(function (r) { if (r.matches === null) { failed++; return; } if (r.matches.length) { withMatch++; total += r.matches.length; } });
+    var t = psTotals(), total = t.total, withMatch = t.withMatch, failed = t.failed;
     var head = el("div", "stores-psearch-head");
     head.append(el("span", "", total ? ("لقينا " + total + " منتج مطابق في " + withMatch + (withMatch === 1 ? " متجر" : " متاجر") + (failed ? " (تعذّر فحص " + failed + ")" : "")) : ("مفيش منتجات مطابقة لـ«" + q.slice(0, 40) + "»" + (failed ? " - وتعذّر فحص " + failed + " متجر" : ""))));
     var close = el("button", "stores-psearch-close", "إغلاق"); close.type = "button";
-    close.addEventListener("click", function () { psRows = null; renderPSearch(); });
-    head.append(close); psearchEl.append(head);
+    close.addEventListener("click", function () { psRows = null; renderPSearch(); render(); });
+    head.append(close);
+    var group = el("div", "stores-psearch-group");
+    group.append(head);
     psRows.forEach(function (r) {
       if (!r.matches || !r.matches.length) return;
       var box = el("div", "stores-psearch-store");
@@ -73,8 +86,9 @@
         box.append(a);
       });
       if (r.matches.length > 3) box.append(el("span", "stores-psearch-more", "+" + (r.matches.length - 3) + " نتيجة تانية جوه المتجر"));
-      psearchEl.append(box);
+      group.append(box);
     });
+    psearchEl.append(group);
   }
   var RECENT_KEY = "sales-express-recent-stores";
   function readRecentStores() {
@@ -254,11 +268,20 @@ function makeClickable(card) {
     grid.textContent = ""; var list = view(); list.forEach(function (s) { var c = card(s); makeClickable(c); grid.append(c); });
     var filtered = !!(search.value.trim() || catSel.value || (areaSel && areaSel.value));
     reset.hidden = !filtered;
-    countEl.textContent = items.length ? (filtered ? arCount(list.length) + " من " + items.length : arCount(items.length)) : "";
+    // While product results are open, the counter and the grid state describe the product search, never an empty store list.
+    var psOpen = !!((psRows || psRunning) && psQuery === search.value.trim());
+    if (psOpen) {
+      var t = psTotals();
+      countEl.textContent = (psRunning && !psRows) ? "بندوّر في منتجات المتاجر…" : (t.total ? ("نتايج المنتجات: " + t.total + " في " + t.withMatch + (t.withMatch === 1 ? " متجر" : " متاجر")) : "مفيش منتجات مطابقة في المتاجر");
+    } else {
+      countEl.textContent = items.length ? (filtered ? arCount(list.length) + " من " + items.length : arCount(items.length)) : "";
+    }
     renderChips();
     if (!list.length) {
-      if (items.length) {
+      if (psOpen) say("");
+      else if (items.length) {
         var box = el("div", "stores-empty");
+        box.innerHTML = '<svg class="stores-empty-art" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.5 4.5M8 10.8h5.6"/></svg>';
         box.append(el("strong", "", "مفيش متجر مطابق"), el("p", "", "جرّب كلمة تانية أو قسم مختلف، أو امسح الفلاتر واعرض كل المتاجر."));
         var clear = el("button", "stores-empty-btn", "امسح الفلاتر"); clear.type = "button";
         clear.addEventListener("click", function () { search.value = ""; catSel.value = ""; if (areaSel) areaSel.value = ""; render(); });
