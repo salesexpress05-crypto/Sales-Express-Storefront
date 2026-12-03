@@ -9,7 +9,8 @@ const SOCIAL_PLATFORMS = [["instagram", "انستجرام"], ["facebook", "في�
 function safeSocialUrl(value) { try { const url = new URL(String(value || "").trim()); return url.protocol === "https:" ? url.href : ""; } catch { return ""; } }
 
 const firebaseDatabaseUrl = window.firebaseDatabaseUrl;
-let storeId = new URLSearchParams(location.search).get("store") || "";
+function sanitizeStoreKey(value) { const key = String(value == null ? "" : value).trim(); return /^[A-Za-z0-9_-]{1,64}$/.test(key) ? key : ""; }
+let storeId = sanitizeStoreKey(new URLSearchParams(location.search).get("store"));
 // Kept aside before the store URL is pinned: the ?p=<product> link must survive the cleanup.
 let pendingProductKey = new URLSearchParams(location.search).get("p") || "";
 // New storefront addresses are opaque random keys. The second form only preserves
@@ -427,7 +428,7 @@ function setProductParam(product) {
 function injectJsonLd(id, data) {
   let node = document.getElementById(id);
   if (!node) { node = document.createElement("script"); node.type = "application/ld+json"; node.id = id; document.head.append(node); }
-  node.textContent = JSON.stringify(data);
+  node.textContent = JSON.stringify(data).replace(/</g, "\\u003c");
 }
 function toast(message) {
   let host = document.getElementById("se-toast");
@@ -643,7 +644,7 @@ let storeFallbackUsed = false;
 function fallbackToLastStore() {
   const last = readLastStore();
   if (storeFallbackUsed || !last || last === storeId) return false;
-  storeFallbackUsed = true; storeId = last; pinStoreUrl(last);
+  storeFallbackUsed = true; storeId = sanitizeStoreKey(last); pinStoreUrl(last);
   return true;
 }
 
@@ -723,7 +724,7 @@ async function loadStore() {
   const hasStoreParam = new URLSearchParams(location.search).has("store");
   // An installed storefront opens without a store parameter: take the customer back to the store they used.
   if (!safeId.test(storeId || "") && new URLSearchParams(location.search).get("source") === "pwa") {
-    const last = readLastStore(); if (last) storeId = last;
+    const last = sanitizeStoreKey(readLastStore()); if (last) storeId = last;
   }
   if (!safeId.test(storeId || "") && hasStoreParam && fallbackToLastStore()) { state.restored = true; }
   if (!safeId.test(storeId || "")) {
