@@ -469,7 +469,7 @@ function openFrame(payload) {
   const frame = $("store-frame");
   const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
   frame.onload = () => { sendPayload(); framePayloadRetry = 0; const retry = () => { if (!state.framePayload || framePayloadRetry++ >= 12) return; sendPayload(); setTimeout(retry, 160); }; setTimeout(retry, 160); };
-  frame.src = "product-frame.html?v=20261203v";
+  frame.src = "product-frame.html?v=20261203x";
 }
 // Recently viewed: a shopper who comes back should not have to find the item again.
 const recentStorageKey = () => `sales-express-recent:${storeId}`;
@@ -510,7 +510,11 @@ function renderRecent() {
 
 function openProductDetails(product, options = {}) {
   state.openProduct = product;
-  openFrame({ view: "product", product: { ...product, storeLogoBase64: state.settings.logoBase64 }, storeName: state.settings.storeName, logoBase64: state.settings.logoBase64 });
+  const related = state.products
+    .filter((item) => item.code !== product.code && item.visible !== false && item.categoryKey === product.categoryKey)
+    .slice(0, 6)
+    .map((item) => ({ code: item.code, name: item.name, price: item.price, discountPrice: item.discountPrice, image: (item.images || []).find(validImage) || "" }));
+  openFrame({ view: "product", product: { ...product, storeLogoBase64: state.settings.logoBase64 }, related, storeName: state.settings.storeName, logoBase64: state.settings.logoBase64 });
   applyProductMeta(product);
   rememberViewed(product); renderRecent();
   injectJsonLd("se-product-schema", {
@@ -549,7 +553,13 @@ function renderCart() {
     const remove = document.createElement("button"); remove.className = "remove-item"; remove.type = "button"; remove.textContent = "×"; remove.setAttribute("aria-label", "إزالة المنتج"); remove.addEventListener("click", () => { state.cart.delete(code); renderCart(); });
     row.append(image, details, remove); host.append(row);
   }
-  if (count === 0) { const empty = document.createElement("p"); empty.className = "cart-empty"; empty.textContent = "سلتك فارغة. أضف بعض المنتجات لتبدأ."; host.append(empty); }
+  if (count === 0) {
+    const empty = document.createElement("div"); empty.className = "cart-empty-box";
+    const line = document.createElement("p"); line.className = "cart-empty"; line.textContent = "سلتك فارغة. أضف بعض المنتجات لتبدأ.";
+    const browse = document.createElement("button"); browse.type = "button"; browse.className = "cart-browse"; browse.textContent = "تصفح المنتجات";
+    browse.addEventListener("click", () => { closeCart(); const anchor = $("products"); if (anchor) anchor.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    empty.append(line, browse); host.append(empty);
+  }
   text($("cart-count"), count.toLocaleString("ar-EG")); text($("cart-total"), money(total)); text($("checkout-total"), money(total)); $("checkout-open").disabled = count === 0;
   saveCart();
   renderCartBar(count, total);
@@ -699,6 +709,11 @@ const STORE_STATUS_CONTENT = {
     message: "أوقفت الإدارة هذا المتجر مؤقتًا. لا يمكن تصفح المنتجات أو إتمام الطلبات أو طلب الإرجاع في الوقت الحالي. يُرجى المحاولة مرة أخرى لاحقًا.",
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.2v5.6M14.5 9.2v5.6"></path></svg>'
   },
+  notFound: {
+    title: "المتجر ده مش موجود",
+    message: "الرابط اللي فتحته مش متجر معروف على Sales Express. يمكن اللينك قديم أو فيه حرف غلط — تصفح المتاجر المتاحة واختار متجرك.",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4M8.5 11h5"></path></svg>'
+  },
   banned: {
     title: "المتجر غير متاح",
     message: "هذا المتجر لم يعد متاحًا على منصة Sales Express. لا يمكن تصفح المنتجات أو إتمام الطلبات أو طلب الإرجاع. إن كنت صاحب المتجر، يُرجى التواصل مع الإدارة.",
@@ -716,6 +731,8 @@ function showStoreStatusScreen(status, storeName) {
   const name = String(storeName || "").trim();
   pill.hidden = !name;
   text($("status-store-name"), name);
+  const home = $("status-home");
+  if (home) home.hidden = status !== "notFound";
   screen.hidden = false;
   document.body.classList.add("lock-scroll");
   document.title = `${content.title} | Sales Express`;
@@ -736,7 +753,8 @@ async function loadStore() {
     return;
   }
   try {
-    $("marketing-view").remove(); $("storefront-view").hidden = false;
+    const marketingView = $("marketing-view"); if (marketingView) marketingView.remove();
+    $("storefront-view").hidden = false;
     $("store-search").hidden = false; $("marketing-nav").hidden = true; $("store-actions").hidden = false;
     let storeStatus = null;
     try { storeStatus = await read(`storefrontDirectory/${storeId}/status`); } catch (e) { storeStatus = null; }
@@ -782,7 +800,12 @@ async function loadStore() {
     try { setupReturns(); } catch (e) { /* returns are optional */ }
     if (state.products.length === 0) { $("notice").hidden = false; text($("notice"), "لا توجد منتجات معروضة حاليًا. عد لاحقًا لاكتشاف الجديد."); }
   } catch (error) {
-    if (error.storeMissing && fallbackToLastStore()) { return loadStore(); }
+    if (error.storeMissing) {
+      if (fallbackToLastStore()) return loadStore();
+      showStoreStatusScreen("notFound");
+      finishInitialLoading();
+      return;
+    }
     $("notice").hidden = false; text($("notice"), `${error.message} قد يحتاج مالك المتجر إلى تفعيل قواعد القراءة العامة لكتالوج العرض فقط.`);
   } finally { finishInitialLoading(); }
 }
@@ -806,6 +829,7 @@ window.addEventListener("message", (event) => {
   if (event.data.action === "add-to-cart") addToCart(event.data.code, event.data.quantity);
   if (event.data.action === "share-product") shareProduct(event.data.code);
   if (event.data.action === "ask-product") askAboutProduct(event.data.code);
+  if (event.data.action === "open-product") { const product = state.products.find((item) => item.code === event.data.code); if (product) openProductDetails(product); }
   if (event.data.action === "close") closeFrame();
 });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeCart(); closeCheckout(); closeFrame(); $("category-panel").hidden = true; } });
