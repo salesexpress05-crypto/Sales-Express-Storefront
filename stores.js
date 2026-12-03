@@ -34,10 +34,16 @@
     if (d < 1) return "اليوم"; if (d === 1) return "أمس"; if (d < 30) return "منذ " + d + " يومًا";
     var m = Math.floor(d / 30); return m < 12 ? "منذ " + m + " شهرًا" : "منذ أكثر من سنة";
   }
+  function safeLogo(value) {
+    var v = String(value || "").trim();
+    if (!v) return false;
+    if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(v)) return true;
+    try { var u = new URL(v, location.href); return u.protocol === "https:"; } catch (e) { return false; }
+  }
   function card(s) {
     var a = el("a", "store-card"); a.href = "?store=" + encodeURIComponent(s.key); a.setAttribute("aria-label", "زيارة متجر " + s.name);
     var logo = el("span", "store-logo");
-    if (s.logo) { var i = document.createElement("img"); i.src = s.logo; i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
+    if (safeLogo(s.logo)) { var i = document.createElement("img"); i.src = s.logo; i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
     var meta = el("div", "store-meta");
     meta.append(el("strong", "", s.name));
     var facts = el("div", "store-facts");
