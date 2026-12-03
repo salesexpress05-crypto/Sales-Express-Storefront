@@ -369,6 +369,7 @@ function renderProducts() {
   if (sortMode === "priceAsc") products.sort((a, b) => productPrice(a) - productPrice(b) || String(a.name).localeCompare(String(b.name), "ar"));
   else if (sortMode === "priceDesc") products.sort((a, b) => productPrice(b) - productPrice(a) || String(a.name).localeCompare(String(b.name), "ar"));
   else if (sortMode === "discount") products.sort((a, b) => discountPercent(b) - discountPercent(a) || productPrice(a) - productPrice(b));
+  else if (sortMode === "newest") products.sort((a, b) => (Date.parse(b.updatedAtUtc) || 0) - (Date.parse(a.updatedAtUtc) || 0));
   else if (sortMode === "name") products.sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
   const grid = $("product-grid"); grid.replaceChildren();
   text($("product-count"), `${products.length.toLocaleString("ar-EG")} منتج`);
@@ -434,6 +435,16 @@ function toast(message) {
   host.textContent = message; host.classList.add("show");
   clearTimeout(host._timer); host._timer = setTimeout(() => host.classList.remove("show"), 2600);
 }
+// Pre-sale questions are where Egyptian shops lose the sale: put the customer in the store's own
+// WhatsApp with the product and its link already written, so the shop knows what is being asked about.
+function askAboutProduct(code) {
+  const product = state.products.find((item) => item.code === code) || state.openProduct;
+  const number = whatsappNumber(state.settings?.phoneNumber);
+  if (!product || !number) { toast("المتجر لم يضف رقم واتساب بعد"); return; }
+  const lines = [`استفسار عن: ${product.name}`, `السعر: ${money(productPrice(product))}`, `الرابط: ${productLink(product)}`];
+  window.open(`https://wa.me/${number}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
+}
+
 async function shareProduct(code) {
   const product = state.products.find((item) => item.code === code) || state.openProduct;
   if (!product) return;
@@ -457,12 +468,50 @@ function openFrame(payload) {
   const frame = $("store-frame");
   const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
   frame.onload = () => { sendPayload(); framePayloadRetry = 0; const retry = () => { if (!state.framePayload || framePayloadRetry++ >= 12) return; sendPayload(); setTimeout(retry, 160); }; setTimeout(retry, 160); };
-  frame.src = "product-frame.html?v=20261203r";
+  frame.src = "product-frame.html?v=20261203u";
 }
+// Recently viewed: a shopper who comes back should not have to find the item again.
+const recentStorageKey = () => `sales-express-recent:${storeId}`;
+function readRecent() { try { const data = JSON.parse(localStorage.getItem(recentStorageKey()) || "[]"); return Array.isArray(data) ? data : []; } catch { return []; } }
+function rememberViewed(product) {
+  if (!product || !product.code) return;
+  const entry = { code: product.code, name: product.name || "", image: (product.images || []).find(validImage) || "" };
+  const list = readRecent().filter((item) => item.code !== entry.code);
+  list.unshift(entry);
+  try { localStorage.setItem(recentStorageKey(), JSON.stringify(list.slice(0, 8))); } catch {}
+}
+function renderRecent() {
+  const existing = document.getElementById("se-recent");
+  const items = readRecent().filter((item) => state.products.some((product) => product.code === item.code));
+  if (!items.length) { if (existing) existing.remove(); return; }
+  const wrap = existing || document.createElement("section");
+  wrap.id = "se-recent"; wrap.className = "se-recent wrap";
+  wrap.replaceChildren();
+  const head = document.createElement("div"); head.className = "se-recent-head";
+  const title = document.createElement("h2"); title.textContent = "شوهدت مؤخرًا";
+  const clear = document.createElement("button"); clear.type = "button"; clear.className = "se-recent-clear"; clear.textContent = "مسح";
+  clear.addEventListener("click", () => { try { localStorage.removeItem(recentStorageKey()); } catch {} renderRecent(); });
+  head.append(title, clear); wrap.append(head);
+  const row = document.createElement("div"); row.className = "se-recent-row";
+  items.slice(0, 8).forEach((item) => {
+    const button = document.createElement("button"); button.type = "button"; button.className = "se-recent-card";
+    button.setAttribute("aria-label", `عرض ${item.name}`);
+    if (item.image) { const img = document.createElement("img"); img.src = item.image; img.alt = ""; img.loading = "lazy"; button.append(img); }
+    else { const ph = document.createElement("span"); ph.className = "se-recent-ph"; ph.textContent = (item.name || "?").trim().charAt(0); button.append(ph); }
+    const label = document.createElement("span"); label.className = "se-recent-name"; label.textContent = item.name || "";
+    button.append(label);
+    button.addEventListener("click", () => { const product = state.products.find((p) => p.code === item.code); if (product) openProductDetails(product); });
+    row.append(button);
+  });
+  wrap.append(row);
+  if (!existing) { const anchor = document.getElementById("products"); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(wrap, anchor); }
+}
+
 function openProductDetails(product, options = {}) {
   state.openProduct = product;
   openFrame({ view: "product", product: { ...product, storeLogoBase64: state.settings.logoBase64 }, storeName: state.settings.storeName, logoBase64: state.settings.logoBase64 });
   applyProductMeta(product);
+  rememberViewed(product); renderRecent();
   injectJsonLd("se-product-schema", {
     "@context": "https://schema.org", "@type": "Product",
     name: String(product.name || ""), sku: String(product.code || ""), description: String(product.description || "").slice(0, 500) || undefined,
@@ -696,6 +745,7 @@ async function loadStore() {
       telephone: typeof state.settings.phoneNumber === "string" ? state.settings.phoneNumber.trim() : undefined,
       address: typeof state.settings.address === "string" && !/^https?:/i.test(state.settings.address.trim()) ? state.settings.address.trim().slice(0, 200) : undefined
     });
+    renderRecent();
     if (pendingProductKey) {
       const product = state.products.find((item) => item.key === pendingProductKey || item.code === pendingProductKey);
       pendingProductKey = "";
@@ -728,6 +778,7 @@ window.addEventListener("message", (event) => {
   if (event.data.action === "ready" && state.framePayload) $("store-frame").contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin);
   if (event.data.action === "add-to-cart") addToCart(event.data.code);
   if (event.data.action === "share-product") shareProduct(event.data.code);
+  if (event.data.action === "ask-product") askAboutProduct(event.data.code);
   if (event.data.action === "close") closeFrame();
 });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeCart(); closeCheckout(); closeFrame(); $("category-panel").hidden = true; } });
