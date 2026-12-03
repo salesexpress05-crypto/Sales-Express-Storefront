@@ -920,3 +920,16 @@ body.lock-scroll .se-cartbar{opacity:0;pointer-events:none;transform:translate(-
   .history-actions{width:100%}
   .reorder-btn,.cancel-order{flex:1 1 auto}
 }
+
+/* v5.24: install guide inside the Android card + clickable store cards */
+.dl-steps{margin-top:10px;border:1px solid #ffffff26;border-radius:12px;background:#ffffff0d;padding:0 12px}
+.dl-steps summary{cursor:pointer;list-style:none;padding:10px 0;font-size:11.5px;font-weight:800;color:#ffb88f}
+.dl-steps summary::-webkit-details-marker{display:none}
+.dl-steps summary::before{content:"▾";display:inline-block;margin-left:6px;transition:.18s;color:#ffb88f}
+.dl-steps[open] summary::before{transform:rotate(180deg)}
+.dl-steps ol{margin:0 0 11px;padding-inline-start:18px;display:grid;gap:6px}
+.dl-steps li{font-size:11px;line-height:1.8;color:#c6d0da}
+@media (prefers-color-scheme: dark){.dl-steps li{color:#b6c2ce}}
+.store-card.is-clickable{cursor:pointer}
+.store-card.is-clickable:focus-visible{outline:2px solid #f4642b;outline-offset:3px}
+.store-card.is-clickable:hover{border-color:#f0b795}
