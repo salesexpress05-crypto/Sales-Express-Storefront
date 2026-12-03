@@ -728,3 +728,32 @@ body::after{background:
 .store-card .store-logo{box-shadow:0 8px 18px #00000066}
 }
 @media (prefers-reduced-motion: reduce){.store-go,.store-card::after{transition:none}}
+
+/* v5.10: FAQ section, sticky mobile CTA, hero version chip */
+.faq-section{padding:74px 0 40px}
+.faq-list{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.faq-item{border:1px solid #e9eaec;border-radius:14px;background:#fff;transition:border-color .2s,box-shadow .2s}
+.faq-item[open]{border-color:#f3c09e;box-shadow:0 10px 26px #252e3910}
+.faq-item summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px;font-weight:800;font-size:15px;color:#232d38}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";flex:0 0 26px;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#fdf0e8;color:#d96025;font-size:17px;font-weight:800;transition:transform .2s}
+.faq-item[open] summary::after{transform:rotate(45deg)}
+.faq-item p{margin:0;padding:0 20px 18px;color:#697580;font-size:13.5px;line-height:1.9}
+.ver-chip{display:inline-flex;align-items:center;background:#fdf0e8;color:#d96025;border-radius:999px;padding:3px 11px;font-weight:800;font-size:11px}
+.sticky-cta{position:fixed;inset-inline:12px;bottom:12px;z-index:60;display:none;align-items:center;gap:10px;background:#fffffffa;border:1px solid #e9eaec;border-radius:16px;padding:10px 12px;box-shadow:0 14px 40px #252e3933;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.sticky-cta.show{display:flex}
+.sticky-cta>span{flex:1;font-size:13px;font-weight:800;color:#232d38}
+.sticky-cta-btn{min-height:40px;padding:0 16px;border-radius:11px;background:var(--orange);color:#fff;font-weight:800;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.sticky-cta .quiet-close{flex:0 0 30px}
+@media(min-width:761px){.sticky-cta.show{display:none}}
+@media(max-width:760px){body.cta-on{padding-bottom:78px}}
+@media (prefers-color-scheme: dark){
+.faq-item{background:#141c26;border-color:#26313d}
+.faq-item[open]{border-color:#8a4a24;box-shadow:0 10px 26px #00000040}
+.faq-item summary{color:#e8edf4}
+.faq-item summary::after{background:#2a2019;color:#ffb88f}
+.faq-item p{color:#9aa6b1}
+.ver-chip{background:#2a2019;color:#ffb88f}
+.sticky-cta{background:#141c26f5;border-color:#2a3542;box-shadow:0 14px 40px #00000066}
+.sticky-cta>span{color:#e8edf4}
+}
