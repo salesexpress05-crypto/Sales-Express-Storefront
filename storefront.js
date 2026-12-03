@@ -468,7 +468,7 @@ function openFrame(payload) {
   const frame = $("store-frame");
   const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
   frame.onload = () => { sendPayload(); framePayloadRetry = 0; const retry = () => { if (!state.framePayload || framePayloadRetry++ >= 12) return; sendPayload(); setTimeout(retry, 160); }; setTimeout(retry, 160); };
-  frame.src = "product-frame.html?v=20261203u";
+  frame.src = "product-frame.html?v=20261203v";
 }
 // Recently viewed: a shopper who comes back should not have to find the item again.
 const recentStorageKey = () => `sales-express-recent:${storeId}`;
@@ -523,7 +523,14 @@ function openProductDetails(product, options = {}) {
 function openStoreDetails() { openFrame({ view: "store", store: state.settings }); }
 function closeFrame() { framePayloadRetry = 0; $("frame-overlay").hidden = true; $("store-frame").src = "about:blank"; state.framePayload = null; state.openProduct = null; clearProductMeta(); setProductParam(null); if (!$("cart-drawer").classList.contains("open") && !$("checkout-modal").classList.contains("open")) document.body.classList.remove("lock-scroll"); }
 
-function addToCart(code) { const current = state.cart.get(code); state.cart.set(code, { product: current?.product || state.products.find((item) => item.code === code), quantity: (current?.quantity || 0) + 1 }); renderCart(); }
+function addToCart(code, quantity = 1) {
+  const current = state.cart.get(code);
+  const amount = Math.max(1, Math.min(99, Number(quantity) || 1));
+  state.cart.set(code, { product: current?.product || state.products.find((item) => item.code === code), quantity: Math.min(99, (current?.quantity || 0) + amount) });
+  renderCart();
+  const product = state.products.find((item) => item.code === code);
+  toast(`تمت إضافة ${product ? product.name : "المنتج"} إلى السلة`);
+}
 function changeQuantity(code, delta) { const entry = state.cart.get(code); if (!entry) return; entry.quantity += delta; if (entry.quantity <= 0) state.cart.delete(code); renderCart(); }
 function renderCart() {
   const host = $("cart-items"); host.replaceChildren();
@@ -544,6 +551,25 @@ function renderCart() {
   if (count === 0) { const empty = document.createElement("p"); empty.className = "cart-empty"; empty.textContent = "سلتك فارغة. أضف بعض المنتجات لتبدأ."; host.append(empty); }
   text($("cart-count"), count.toLocaleString("ar-EG")); text($("cart-total"), money(total)); text($("checkout-total"), money(total)); $("checkout-open").disabled = count === 0;
   saveCart();
+  renderCartBar(count, total);
+}
+
+// A shopper deep in the grid should not have to scroll back up to see what the cart holds.
+function renderCartBar(count, total) {
+  let bar = document.getElementById("se-cartbar");
+  const storefrontVisible = !$("storefront-view").hidden;
+  if (!count || !storefrontVisible) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement("button"); bar.id = "se-cartbar"; bar.type = "button"; bar.className = "se-cartbar";
+    bar.addEventListener("click", openCart);
+    document.body.append(bar);
+  }
+  bar.replaceChildren();
+  const label = document.createElement("span"); label.className = "se-cartbar-label";
+  label.textContent = `${count.toLocaleString("ar-EG")} في السلة`;
+  const amount = document.createElement("strong"); amount.className = "se-cartbar-total"; amount.textContent = money(total);
+  const go = document.createElement("span"); go.className = "se-cartbar-go"; go.textContent = "عرض السلة ←";
+  bar.append(label, amount, go);
 }
 
 function openCart() { $("cart-overlay").hidden = false; $("cart-drawer").classList.add("open"); $("cart-drawer").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); }
@@ -776,7 +802,7 @@ $("frame-overlay").addEventListener("click", (event) => { if (event.target === $
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || event.source !== $("store-frame").contentWindow || !event.data || event.data.source !== "sales-express-frame") return;
   if (event.data.action === "ready" && state.framePayload) $("store-frame").contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin);
-  if (event.data.action === "add-to-cart") addToCart(event.data.code);
+  if (event.data.action === "add-to-cart") addToCart(event.data.code, event.data.quantity);
   if (event.data.action === "share-product") shareProduct(event.data.code);
   if (event.data.action === "ask-product") askAboutProduct(event.data.code);
   if (event.data.action === "close") closeFrame();
