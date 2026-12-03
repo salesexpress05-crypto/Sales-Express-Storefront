@@ -451,7 +451,7 @@ function openFrame(payload) {
   const frame = $("store-frame");
   const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
   frame.onload = () => { sendPayload(); framePayloadRetry = 0; const retry = () => { if (!state.framePayload || framePayloadRetry++ >= 12) return; sendPayload(); setTimeout(retry, 160); }; setTimeout(retry, 160); };
-  frame.src = "product-frame.html?v=20261203q";
+  frame.src = "product-frame.html?v=20261203r";
 }
 function openProductDetails(product, options = {}) {
   state.openProduct = product;
@@ -640,6 +640,10 @@ function showStoreStatusScreen(status, storeName) {
 }
 async function loadStore() {
   const hasStoreParam = new URLSearchParams(location.search).has("store");
+  // An installed storefront opens without a store parameter: take the customer back to the store they used.
+  if (!safeId.test(storeId || "") && new URLSearchParams(location.search).get("source") === "pwa") {
+    const last = readLastStore(); if (last) storeId = last;
+  }
   if (!safeId.test(storeId || "") && hasStoreParam && fallbackToLastStore()) { state.restored = true; }
   if (!safeId.test(storeId || "")) {
     $("marketing-view").hidden = false; $("storefront-view").hidden = true;
