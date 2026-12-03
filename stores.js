@@ -92,8 +92,7 @@
         if (p.sale) { prices.append(el("b", "", p.sale.toLocaleString("en-US") + " جنيه")); if (p.full > p.sale) prices.append(el("s", "", p.full.toLocaleString("en-US"))); }
         else if (p.full) prices.append(el("b", "", p.full.toLocaleString("en-US") + " جنيه"));
         if (p.off) prices.append(el("span", "psr-off", "خصم " + p.off + "%"));
-        body.append(prices);
-        a.append(thumb, body);
+        a.append(thumb, body, prices);
         box.append(a);
       });
       if (r.matches.length > 3) box.append(el("span", "stores-psearch-more", "+" + (r.matches.length - 3) + " نتيجة تانية جوه المتجر"));
