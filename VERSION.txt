@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.32 (20261204b3)
+version: v5.33 (20261204b4)
 updated: 2026-12-04
-notes: app-style store page bar with back control to the directory
+notes: product search results as an app-style list with image, price and discount badge
