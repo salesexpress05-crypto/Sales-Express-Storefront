@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.20 (20261203y)
+version: v5.21 (20261203z)
 updated: 2026-12-03
-notes: download band notes + Windows notify button, stores directory chips and centred grid
+notes: store WhatsApp button + full-screen product photo zoom (batch 7)
