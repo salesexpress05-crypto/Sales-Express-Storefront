@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.28 (20261204a8)
+version: v5.29 (20261204a9)
 updated: 2026-12-04
-notes: on-demand cross-store product search from the directory
+notes: fix empty-state under product results; design polish pass (typography, skeletons, results card group, empty state)
