@@ -1140,3 +1140,19 @@ body.store-mode .sp-appbar{top:var(--se-hdr,60px);background:#f4f6f8;-webkit-bac
   body.store-mode .site-header{background:#0d141c!important;border-bottom-color:#22303e!important;box-shadow:0 2px 10px rgba(0,0,0,.45)!important}
   body.store-mode .sp-appbar{background:#0f1720}
 }
+
+/* v5.40: header logo for a wide store banner, dark-mode selects and recent label,
+   and a single product that fills its row instead of half a page. */
+body.store-mode #header-logo{object-fit:cover!important;width:44px!important;height:44px!important;border-radius:11px}
+@media(max-width:620px){body.store-mode #header-logo{width:38px!important;height:38px!important;border-radius:10px}}
+.history-thumb.is-empty svg{opacity:.75}
+@media(prefers-color-scheme:dark){
+  .stores-select,body.app-mode .stores-select{background:#16202b!important;border-color:#2a3644!important;color:#e6edf4!important}
+  .stores-recent{background:#131d27;border-color:#26333f}
+  .stores-recent-label{color:#c3a184}
+  .stores-recent-chip{background:#16202b;border-color:#33404e;color:#ffb88f}
+}
+body.store-mode .product-grid:has(> .product-card:only-child){grid-template-columns:minmax(0,1fr)}
+@media(min-width:851px){
+  body.store-mode .product-grid:has(> .product-card:only-child){grid-template-columns:minmax(0,420px);justify-content:center}
+}
