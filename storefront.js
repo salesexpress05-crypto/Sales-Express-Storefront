@@ -449,6 +449,20 @@ function renderProducts() {
   for (const product of products) grid.append(makeProductCard(product));
 }
 
+// Import metadata ("الاسم الأصلي: ... | الماركة | الباركود") is not shopper copy: it leaks the
+// imported name and barcode and often disagrees with the title. Strip those segments from cards.
+function publicDescription(value) {
+  return String(value || "").split("|").map((part) => part.trim())
+    .filter((part) => part && !/الاسم الأصلي|الباركود|الماركة|barcode|original name/i.test(part))
+    .join(" · ");
+}
+
+// Test-named categories are scaffolding, never shopper content.
+function isTestCategoryName(name) {
+  const value = String(name || "").trim();
+  return !value || /^(تست|test|تجريب|dummy|asdf|qwe|xxx)/i.test(value) || /(^|\s)تست\s*\d*$/.test(value);
+}
+
 function makeProductCard(product) {
   const card = document.createElement("article"); card.className = "product-card";
   card.addEventListener("click", (event) => { if (!event.target.closest("button")) openProductDetails(product); });
@@ -462,7 +476,7 @@ function makeProductCard(product) {
   const info = document.createElement("div"); info.className = "product-info";
   const category = document.createElement("span"); category.className = "product-category"; category.textContent = escapeText(product.categoryName);
   const name = document.createElement("button"); name.type = "button"; name.className = "product-name"; name.textContent = escapeText(product.name); name.addEventListener("click", () => openProductDetails(product));
-  const description = document.createElement("p"); description.className = "product-description"; description.textContent = escapeText(product.description || "");
+  const description = document.createElement("p"); description.className = "product-description"; const publicText = publicDescription(product.description); description.textContent = escapeText(publicText); description.hidden = !publicText;
   const prices = document.createElement("div"); prices.className = "price-line";
   const current = document.createElement("strong"); current.className = "current-price"; current.textContent = money(productPrice(product)); prices.append(current);
   if (Number(product.discountPrice) > 0) { const old = document.createElement("del"); old.className = "old-price"; old.textContent = money(product.price); prices.append(old); }
@@ -889,7 +903,7 @@ async function loadStore() {
       const missing = new Error("رابط المتجر غير صالح أو لم يعد متاحًا."); missing.storeMissing = true; throw missing;
     }
     rememberStore(storeId); recordRecentStore(storeId, state.settings.storeName); pinStoreUrl(storeId);
-    state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+    state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).filter((category) => !isTestCategoryName(category.name)).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
     setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart();

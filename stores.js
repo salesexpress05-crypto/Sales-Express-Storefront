@@ -5,6 +5,8 @@
   var catSel = document.getElementById("stores-cat"), sortSel = document.getElementById("stores-sort"), countEl = document.getElementById("stores-count"), reset = document.getElementById("stores-reset");
   var areaSel = document.getElementById("stores-area");
   var chipsEl = document.getElementById("stores-chips");
+  // Test-named categories are scaffolding from setup, never a shopper filter.
+  function isTestCat(n) { var v = String(n || "").trim(); return !v || /^(تست|test|تجريب|dummy|asdf|qwe|xxx)/i.test(v) || /(^|\s)تست\s*\d*$/.test(v); }
   var recentEl = document.getElementById("stores-recent");
   var psearchEl = document.getElementById("stores-psearch");
   // Cross-store product search: heavy per-store payloads, so it only runs on explicit request (v5.28).
@@ -340,7 +342,7 @@ function makeClickable(card) {
     var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && (imgOk.test(v.logo) || isMediaPath(v.logo)) ? v.logo : "", updated: str(v.updatedAtUtc, 40), cats: [], count: null, address: "", phone: "" };
     var root = "storefrontPublic/" + encodeURIComponent(k);
     return Promise.all([safe(root + "/categories.json"), safe(root + "/products.json?shallow=true"), safe(root + "/settings/address.json"), safe(root + "/settings/phoneNumber.json")]).then(function (r) {
-      if (r[0] && typeof r[0] === "object") { var seen = {}; Object.keys(r[0]).forEach(function (ck) { var n = r[0][ck] && str(r[0][ck].name, 40); if (n && !seen[n]) { seen[n] = 1; o.cats.push(n); } }); }
+      if (r[0] && typeof r[0] === "object") { var seen = {}; Object.keys(r[0]).forEach(function (ck) { var n = r[0][ck] && str(r[0][ck].name, 40); if (n && !seen[n] && !isTestCat(n)) { seen[n] = 1; o.cats.push(n); } }); }
       if (r[1] && typeof r[1] === "object") o.count = Object.keys(r[1]).length; else if (r[1] === null) o.count = 0;
       o.address = str(r[2], 200); o.area = areaOf(o.address); o.phone = str(r[3], 20); return o;
     });
