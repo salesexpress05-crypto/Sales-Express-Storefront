@@ -68,8 +68,12 @@ for (const [storeKey, entry] of Object.entries(directory)) {
   const products = Object.entries(raw)
     .filter(([, p]) => p && p.visible !== false)
     .map(([productKey, p]) => {
-      const sale = num(p.discountPrice);
+      /* A product without a discount has no discountPrice at all, and the cashier
+         charges the price it does have. Publishing salePrice null for those made
+         1,000 of the store's 1,001 products look priceless to a cashier app. */
       const full = num(p.price);
+      const discount = num(p.discountPrice);
+      const sale = discount !== null && discount > 0 ? discount : full;
       const discountPercent = sale !== null && full && full > sale ? Math.round((1 - sale / full) * 100) : null;
       return {
         productKey,

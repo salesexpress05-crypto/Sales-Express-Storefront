@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "generatedAt": "2026-12-04T09:33:54.982Z",
+  "generatedAt": "2026-12-04T09:34:03.773Z",
   "source": "sales-express-storefront",
   "stores": [
     {
@@ -12,7 +12,7 @@
       "logoUrl": "https://salesexpress05-crypto.github.io/Sales-Express-Storefront/media/8f56094ef3082386.jpg",
       "productCount": 1001,
       "updatedAt": "2026-12-03T23:39:17.8415134Z",
-      "catalogUrl": "https://salesexpress05-crypto.github.io/Sales-Express-Storefront/catalog/catalog-s_2b53eaf5319a45f5b48ed646b8864ef6.json?v=44eb7bade3"
+      "catalogUrl": "https://salesexpress05-crypto.github.io/Sales-Express-Storefront/catalog/catalog-s_2b53eaf5319a45f5b48ed646b8864ef6.json?v=eed2d6dd7c"
     }
   ]
 }
