@@ -277,6 +277,9 @@
   }
   function renderChips() {
     if (!chipsEl) return;
+    // A search narrows the grid but not the category counts: dim the row so the numbers do not
+    // read as the answer to a search that found nothing, while the chips stay usable.
+    chipsEl.classList.toggle("is-search", !!search.value.trim());
     var set = {};
     items.forEach(function (s) { s.cats.forEach(function (c) { set[c] = (set[c] || 0) + 1; }); });
     var names = Object.keys(set).sort(function (a, b) { return set[b] - set[a] || a.localeCompare(b, "ar"); }).slice(0, 10);
@@ -288,7 +291,10 @@
     function chip(label, value, count) {
       var b = el("button", "stores-chip", label); b.type = "button";
       b.setAttribute("aria-pressed", value === cur ? "true" : "false");
-      if (count !== undefined) { var n = el("b", "", String(count)); b.append(n); }
+      // The badge is its own element, but its text still runs into a label that ends in a digit
+      // ("تست1" + 1). Name the button explicitly so the label and the count never touch.
+      if (count !== undefined) { var n = el("b", "", String(count)); n.setAttribute("aria-hidden", "true"); b.append(n); }
+      b.setAttribute("aria-label", count === undefined ? label : label + "، " + count + " متجر");
       b.addEventListener("click", function () { catSel.value = value; render(); });
       return b;
     }

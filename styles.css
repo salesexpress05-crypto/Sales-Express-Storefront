@@ -816,6 +816,7 @@ body::after{background:
 .stores-chips-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .stores-chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #e3e6ea;background:#fff;color:#3d4a55;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:.18s}
 .stores-chip b{font-size:11px;font-weight:800;color:#8b96a1;background:#f1f3f5;border-radius:999px;padding:1px 7px}
+.stores-chips-row.is-search{opacity:.55}
 .stores-chip:hover{border-color:#f0b795;color:#b34a12}
 .stores-chip[aria-pressed="true"]{background:#f4642b;border-color:#f4642b;color:#fff;box-shadow:0 8px 18px #f4642b33}
 .stores-chip[aria-pressed="true"] b{background:#ffffff2e;color:#fff}
