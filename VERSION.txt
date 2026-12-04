@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.40 (20261204bb)
+version: v5.41 (20261204bc)
 updated: 2026-12-04
-notes: history thumb icon, store logo cover, dark selects and recent label, single product fills row
+notes: images extracted to media/ with content-addressed names, page accepts both shapes, catalog imageUrl per product
