@@ -999,11 +999,14 @@ body.lock-scroll .se-cartbar{opacity:0;pointer-events:none;transform:translate(-
 
 /* App-mode stores screen (v5.30 stage 1): the directory behaves like a delivery-app screen. */
 body.app-mode .hero-band,body.app-mode #download,body.app-mode .benefit-strip,body.app-mode #features,body.app-mode #apps,body.app-mode #workflow,body.app-mode #plans,body.app-mode #faq,body.app-mode .contact-section,body.app-mode #privacy{display:none!important}
-body.app-mode .stores-section{padding:0 0 44px;background:#f4f6f8}
+body.app-mode{--se-hdr:64px}
+/* v5.36: keep the first row clear of the sticky header */
+body.app-mode .stores-section{padding:calc(var(--se-hdr,64px) + 6px) 0 44px;background:#f4f6f8}
+body.app-mode{scroll-padding-top:calc(var(--se-hdr,64px) + 64px)}
 body.app-mode .stores-section .section-intro{display:none}
 body.app-mode .stores-section>.wrap{width:min(100% - 20px,980px);margin:0 auto}
 body.app-mode .stores-appline{display:flex;align-items:center;gap:8px;padding:12px 4px 4px;color:#5b6873;font-size:12.5px;font-weight:800}
-body.app-mode .stores-bar{position:sticky;top:0;z-index:25;background:#f4f6f8f2;backdrop-filter:blur(10px);padding:8px 0 10px;margin:0 0 6px;border-bottom:1px solid #e7eaee}
+body.app-mode .stores-bar{position:sticky;top:var(--se-hdr,64px);z-index:25;background:#f4f6f8f2;backdrop-filter:blur(10px);padding:8px 0 10px;margin:0 0 6px;border-bottom:1px solid #e7eaee}
 body.app-mode .stores-bar .stores-search{background:#fff;border:1px solid #e7eaee;border-radius:12px}
 body.app-mode .stores-chips-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:8px}
 body.app-mode .stores-chips-row::-webkit-scrollbar{display:none}
