@@ -1989,3 +1989,17 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   .sx-stores .sx-chips::-webkit-scrollbar { display: none; height: 0; }
   .sx-stores .sx-chips { scrollbar-width: none; }
 }
+
+/* Store page on a phone: the section chips are a scroller like the directory's, so they get the
+   same fade instead of a sliced chip; and the three contact actions share one row so the products
+   start higher on the first screen. */
+@media (max-width: 899px) {
+  .store-mode .quick-category-nav {
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 20px), transparent 100%);
+  }
+  .store-mode .quick-category-nav::-webkit-scrollbar { display: none; height: 0; }
+  .store-mode .sp-actions .sp-btn { flex: 1 1 calc(33.333% - 6px); min-height: 44px; padding-inline: 8px; }
+  .store-mode .sp-actions .accent { flex-basis: 100%; }
+}
