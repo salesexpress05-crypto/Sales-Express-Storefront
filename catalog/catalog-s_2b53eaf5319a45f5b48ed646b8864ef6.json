@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "generatedAt": "2026-12-04T00:23:27.499Z",
+  "storeKey": "s_2b53eaf5319a45f5b48ed646b8864ef6",
+  "storeName": "Mazaj Store",
+  "productCount": 1,
+  "products": [
+    {
+      "productKey": "Njk0MTI5MTU0MDUwNg",
+      "code": "6941291540506",
+      "name": "ارجوكس اكس تي كيت",
+      "category": "تست1",
+      "salePrice": 250,
+      "fullPrice": 2250,
+      "discountPercent": 89,
+      "currency": "EGP",
+      "qty": null,
+      "hasImage": true,
+      "updatedAt": "2026-11-26T21:11:36.8451614Z"
+    }
+  ]
+}
