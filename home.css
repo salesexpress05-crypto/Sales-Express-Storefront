@@ -1976,3 +1976,16 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
     margin-inline-start: auto;
   }
 }
+
+/* Phone chip row: the last chip used to be sliced at the edge with no hint that the row scrolls.
+   Keep a soft fade at the inline end and a little tail padding so the cut reads as "more". */
+@media (max-width: 899px) {
+  .sx-stores .sx-chips {
+    padding-inline: 2px 22px;
+    scroll-padding-inline: 2px;
+    -webkit-mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 20px), transparent 100%);
+  }
+  .sx-stores .sx-chips::-webkit-scrollbar { display: none; height: 0; }
+  .sx-stores .sx-chips { scrollbar-width: none; }
+}
