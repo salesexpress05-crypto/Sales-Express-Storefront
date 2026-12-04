@@ -62,7 +62,7 @@
           <img src="assets/app/android-sell.svg" width="416" height="900" decoding="async" alt="شاشة نقطة البيع في تطبيق أندرويد">
         </figure>
         <div class="sx-chip sx-chip-top"><b>شاشات من التطبيق</b></div>
-        <div class="sx-chip sx-chip-bot"><span id="ver-chip">أحدث إصدار</span></div>
+        <div class="sx-chip sx-chip-bot"><span id="ver-chip" hidden>أحدث إصدار</span></div>
       </div>
     </section>
 
@@ -78,7 +78,7 @@
           </div>
           <p>كاشير كامل للكمبيوتر: مبيعات، مخزون، فواتير وطباعة، بوضع فاتح وداكن.</p>
           <details class="sx-dl-steps"><summary>طريقة التثبيت</summary><ol><li>اضغط «تحميل لويندوز» واستنى الملف ينزل.</li><li>افتح الملف واتبع خطوات التثبيت.</li><li>سجّل دخولك بنفس حساب التطبيق.</li></ol></details>
-          <a class="sx-dl-btn" id="dl-windows" href="https://se-push.salesexpress05.workers.dev/download?app=com.salesexpress.windows"><span>تحميل لويندوز</span><small>الإصدار ٥.١٤٨ · ٣٩.٧ ميجا</small></a>
+          <a class="sx-dl-btn" id="dl-windows" href="https://se-push.salesexpress05.workers.dev/download?app=com.salesexpress.windows"><span>تحميل لويندوز</span><small hidden></small></a>
           <a class="sx-notify" id="dl-windows-notify" href="https://wa.me/201010714607?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D9%84%D9%85%D8%A7%20%D9%86%D8%B3%D8%AE%D8%A9%20%D9%88%D9%8A%D9%86%D8%AF%D9%88%D8%B2%20%D9%85%D9%86%20Sales%20Express%20%D8%AA%D9%86%D8%B2%D9%84" target="_blank" rel="noopener" hidden>أبلغني أول ما ينزل</a>
         </article>
         <article class="sx-dl-card">
@@ -88,7 +88,7 @@
           </div>
           <p>بيع من الموبايل في أي مكان، وتابع طلبات متجرك الإلكتروني من نفس الجهاز.</p>
           <details class="sx-dl-steps"><summary>طريقة التثبيت</summary><ol><li>اضغط «تحميل لأندرويد» واستنى الملف ينزل.</li><li>افتح الملف، ولو ظهر تحذير اختار «السماح بالتثبيت من هذا المصدر».</li><li>افتح التطبيق وسجّل دخولك وابدأ البيع.</li></ol></details>
-          <a class="sx-dl-btn" id="dl-android" href="https://se-push.salesexpress05.workers.dev/download?app=com.salesexpress.cashier"><span>تحميل لأندرويد</span><small>الإصدار ٠.١٨.٣٨ · ٦.١ ميجا</small></a>
+          <a class="sx-dl-btn" id="dl-android" href="https://se-push.salesexpress05.workers.dev/download?app=com.salesexpress.cashier"><span>تحميل لأندرويد</span><small hidden></small></a>
         </article>
         <article class="sx-dl-card sx-dl-card-stores">
           <div class="sx-dl-top">
@@ -474,7 +474,7 @@ setTimeout(function(){els.forEach(function(el){el.classList.add("rv-in")})},6000
       btn.href="https://se-push.salesexpress05.workers.dev/download?app=com.salesexpress.cashier";
       var small=btn.querySelector("small");
       var v=info.v;var mb=info.mb;
-      if(small)small.textContent=labelFor(info);
+      if(small){small.textContent=labelFor(info);small.hidden=false;}
       var vc=document.getElementById("ver-chip");if(vc&&v){vc.textContent="أحدث إصدار: "+arDigits(v);vc.hidden=false;}
     }).catch(function(){});
     // Windows build turns itself on the moment a manifest exists for it.
@@ -485,7 +485,7 @@ setTimeout(function(){els.forEach(function(el){el.classList.add("rv-in")})},6000
       wbtn.classList.remove("is-soon");wbtn.removeAttribute("aria-disabled");
       wbtn.href="https://se-push.salesexpress05.workers.dev/download?app="+wapp;
       var wsmall=wbtn.querySelector("small");
-      if(wsmall)wsmall.textContent=labelFor(info);
+      if(wsmall){wsmall.textContent=labelFor(info);wsmall.hidden=false;}
       var notify=document.getElementById("dl-windows-notify");if(notify)notify.hidden=true;
     }).catch(function(){});
   });
