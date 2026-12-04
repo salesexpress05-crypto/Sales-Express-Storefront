@@ -1732,7 +1732,7 @@ body:not(.store-mode) .footer-brand img {
 .sx-reveal {
   opacity: 0;
   transform: translateY(14px);
-  transition: opacity .7s var(--sx-ease), transform .7s var(--sx-ease);
+  transition: opacity .45s var(--sx-ease), transform .45s var(--sx-ease);
 }
 
 .sx-reveal.is-in {
