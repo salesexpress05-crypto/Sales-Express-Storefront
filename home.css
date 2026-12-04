@@ -1895,3 +1895,31 @@ body:not(.store-mode) .footer-brand img {
   .store-acts { order: 6; }
   .store-upd { display: block; order: 7; flex: 1 0 100%; }
 }
+
+/* Legacy app-mode rules in styles.css use ID/body.app-mode specificity and were beating the
+   directory rules above at desktop widths (card fell back to flex, list to 980px). Raise ours. */
+body.app-mode .stores-grid.stores-grid {
+  display: flex;
+  flex-direction: column;
+  grid-template-columns: none;
+  gap: 10px;
+  max-width: 880px;
+  margin-inline: auto;
+}
+body.app-mode .stores-grid .store-card {
+  display: grid;
+  flex-direction: row;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-areas: "logo meta";
+  align-items: start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  max-width: none;
+}
+@media (min-width: 900px) {
+  body.app-mode .stores-grid .store-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    padding: 14px;
+  }
+}
