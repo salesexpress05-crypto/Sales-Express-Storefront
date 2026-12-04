@@ -28,7 +28,7 @@ import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
-const DB = "https://sales-express-be15c-default-rtdb.firebaseio.com";
+const DB = process.env.STOREFRONT_DB || "https://sales-express-be15c-default-rtdb.firebaseio.com";
 const MEDIA_DIR = "media";
 const MANIFEST = join(MEDIA_DIR, "manifest.json");
 const IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/i;
@@ -62,8 +62,14 @@ let scanned = 0;
 let skipped = 0;
 let inlineBytes = 0;
 
+/* A record can already hold a media/ path instead of an inline picture: that is the
+   migrated form, and the file it names has to survive the prune below. */
+const MEDIA_PATH_RE = /^media\/[a-f0-9]{16}\.(jpe?g|png|webp)$/;
+const referenced = new Set();
+
 function collect(value, where) {
   if (typeof value !== "string" || !value) return;
+  if (MEDIA_PATH_RE.test(value)) { referenced.add(value.split("/").pop()); return; }
   const match = IMAGE_RE.exec(value);
   if (!match) { if (value.startsWith("data:")) skipped += 1; return; }
   scanned += 1;
@@ -95,6 +101,19 @@ for (const [storeKey, entry] of Object.entries(directory)) {
   }
 }
 
+/* After the migration the database no longer carries inline pictures: every record
+   points at a media/ file instead. This script cannot tell "there is nothing to prune"
+   apart from "the pictures already live in media/", and pruning on the second reading
+   would delete the files the live site serves. Refuse instead of guessing. */
+if (scanned === 0 && referenced.size === 0) {
+  console.error([
+    "Refusing to run: the database carries no inline images and no media/ paths.",
+    "Nothing here can tell an empty store apart from a wrong database URL, and a prune",
+    "in that state would delete pictures the site may be serving. Nothing was written or deleted."
+  ].join("\n"));
+  process.exit(1);
+}
+
 await mkdir(MEDIA_DIR, { recursive: true });
 
 /* Write the bytes; an existing file with the same hash already holds the same bytes. */
@@ -111,7 +130,7 @@ for (const entry of found.values()) {
 let removed = 0;
 for (const name of await readdir(MEDIA_DIR)) {
   if (!/^[a-f0-9]{16}\.(jpg|png|webp)$/.test(name)) continue;
-  if (keep.has(name)) continue;
+  if (keep.has(name) || referenced.has(name)) continue;
   await unlink(join(MEDIA_DIR, name));
   removed += 1;
 }
