@@ -14,7 +14,7 @@
 import { writeFile, mkdir, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 
-const DB = "https://sales-express-be15c-default-rtdb.firebaseio.com";
+const DB = process.env.STOREFRONT_DB || "https://sales-express-be15c-default-rtdb.firebaseio.com";
 const SITE = "https://salesexpress05-crypto.github.io/Sales-Express-Storefront/";
 const OUT = process.argv[2] || "dist";
 const activeStatuses = new Set(["active", "", null, undefined]);
@@ -30,6 +30,11 @@ const num = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 const isImage = (value) => typeof value === "string" && /^data:image\//i.test(value);
+/* A picture that the migration already moved out of the database is stored as a media/
+   path in the record. It is just as much a picture as an inline one, and a cashier that
+   was told hasImage false for those products would show them with no picture at all. */
+const isMediaPath = (value) => typeof value === "string" && /^media\/[a-f0-9]{16}\.(jpe?g|png|webp)$/i.test(value);
+const isPicture = (value) => isImage(value) || isMediaPath(value);
 const versionOf = (text) => createHash("sha1").update(text).digest("hex").slice(0, 10);
 
 /* media/manifest.json is keyed by the length of the data URI plus its first 40 base64
@@ -42,6 +47,7 @@ try {
   MEDIA = manifest && manifest.images ? manifest.images : {};
 } catch { MEDIA = {}; }
 const mediaUrl = (value) => {
+  if (isMediaPath(value)) return `${SITE}${value}`;
   if (typeof value !== "string" || !/^data:image\//i.test(value)) return null;
   const entry = MEDIA[mediaKeyOf(value)];
   const path = entry && (typeof entry === "string" ? entry : entry.path);
@@ -75,7 +81,7 @@ for (const [storeKey, entry] of Object.entries(directory)) {
         discountPercent,
         currency: "EGP",
         qty: num(p.qty),
-        hasImage: Array.isArray(p.images) && p.images.some(isImage),
+        hasImage: Array.isArray(p.images) && p.images.some(isPicture),
         imageUrl: Array.isArray(p.images) ? p.images.map(mediaUrl).find(Boolean) || null : null,
         updatedAt: p.updatedAtUtc ? String(p.updatedAtUtc) : null
       };
@@ -100,7 +106,7 @@ for (const [storeKey, entry] of Object.entries(directory)) {
     name: entry?.name ? String(entry.name) : null,
     address: entry?.address ? String(entry.address) : null,
     phone: entry?.phone ? String(entry.phone) : null,
-    hasLogo: isImage(logo) || /^https:\/\//i.test(String(logo || "")),
+    hasLogo: isPicture(logo) || /^https:\/\//i.test(String(logo || "")),
     logoUrl: mediaUrl(logo) || (/^https:\/\//i.test(String(logo || "")) ? String(logo) : null),
     productCount: products.length,
     updatedAt: entry?.updatedAtUtc ? String(entry.updatedAtUtc) : null,
