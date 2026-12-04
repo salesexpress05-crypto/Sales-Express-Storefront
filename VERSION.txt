@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.34 (20261204b5)
+version: v5.35 (20261204b6)
 updated: 2026-12-04
-notes: desktop product rows distribute full width, dark-mode chips and facts fixed
+notes: single-store card fills the row on mobile, app-style directory to store transition
