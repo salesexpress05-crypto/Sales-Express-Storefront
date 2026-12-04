@@ -548,7 +548,9 @@ function openFrame(payload) {
   state.framePayload = payload; $("frame-overlay").hidden = false; document.body.classList.add("lock-scroll");
   const store = payload.view === "store" ? (payload.store || {}) : { storeName: payload.storeName, logoBase64: payload.logoBase64 || payload.product?.storeLogoBase64 };
   const frameLogo = $("frame-brand-logo"); const logoSource = imageSource(store.logoBase64); const hasLogo = !!logoSource;
-  frameLogo.hidden = !hasLogo; if (hasLogo) { frameLogo.src = logoSource; frameLogo.alt = `شعار ${store.storeName || "المتجر"}`; }
+  frameLogo.hidden = !hasLogo;
+  // No logo means no src at all: an empty src makes the browser request the page itself and fail.
+  if (hasLogo) { frameLogo.src = logoSource; frameLogo.alt = `شعار ${store.storeName || "المتجر"}`; } else { frameLogo.removeAttribute("src"); frameLogo.alt = ""; }
   text($("frame-brand-name"), store.storeName || "تفاصيل المنتج");
   const frame = $("store-frame");
   const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
