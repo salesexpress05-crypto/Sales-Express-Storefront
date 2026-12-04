@@ -5,7 +5,9 @@
      node tools/migrate-images.mjs                 dry run (default): reports, writes nothing
      node tools/migrate-images.mjs --backup DIR    also saves every node it would touch to DIR
      node tools/migrate-images.mjs --apply         writes to Firebase (needs FIREBASE_AUTH in env)
-     node tools/migrate-images.mjs --rollback FILE restores the nodes saved in a backup file
+     node tools/migrate-images.mjs --rollback FILE restores the nodes saved in a backup file,
+                                                   but only if each still holds what --apply wrote;
+                                                   if any field changed since, it writes nothing and lists them
 
    Rules:
    - --apply refuses to run unless a backup file for this exact run exists and the media files
@@ -16,7 +18,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 
-const DB = "https://sales-express-be15c-default-rtdb.firebaseio.com";
+const DB = process.env.SE_DB_URL || "https://sales-express-be15c-default-rtdb.firebaseio.com"; /* SE_DB_URL is for tests only */
 const SITE = "https://salesexpress05-crypto.github.io/Sales-Express-Storefront/";
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -31,9 +33,24 @@ const put = async (path, value) => {
   if (!r.ok) throw new Error(`PUT ${path}: ${r.status}`);
 };
 
+/* Rollback guard: a field is restored only if it still holds exactly what --apply wrote.
+   If anyone changed it since, nothing is written at all and the changed fields are listed. */
 async function rollback(file) {
   const saved = JSON.parse(await readFile(file, "utf8"));
-  for (const [path, value] of Object.entries(saved.nodes)) { await put(path, value); console.log("restored", path); }
+  if (!saved.applied) { console.error("refusing: this backup has no record of the written values"); process.exit(2); }
+  const todo = [], changed = [];
+  for (const [path, value] of Object.entries(saved.nodes)) {
+    const now = await get(path);
+    if (now === saved.applied[path]) todo.push([path, value]);
+    else if (now === value) console.log("already original, skipped", path);
+    else changed.push(path);
+  }
+  if (changed.length) {
+    console.error(`refusing: ${changed.length} field(s) changed after the migration. Nothing was written.`);
+    for (const c of changed) console.error("  changed since apply:", c);
+    process.exit(3);
+  }
+  for (const [path, value] of todo) { await put(path, value); console.log("restored", path); }
 }
 if (valueOf("--rollback")) { await rollback(valueOf("--rollback")); process.exit(0); }
 
@@ -87,7 +104,7 @@ if (backupDir) {
   await mkdir(backupDir, { recursive: true });
   backupFile = `${backupDir}/firebase-images-backup-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
   const nodes = Object.fromEntries(Object.entries(plan).map(([p, n]) => [p, n.before]));
-  await writeFile(backupFile, JSON.stringify({ v: 1, savedAt: new Date().toISOString(), nodes }), "utf8");
+  await writeFile(backupFile, JSON.stringify({ v: 2, savedAt: new Date().toISOString(), nodes, applied: Object.fromEntries(Object.entries(plan).map(([p, n]) => [p, n.after])) }), "utf8");
   console.log("backup written:", backupFile);
 }
 
