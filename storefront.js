@@ -434,7 +434,9 @@ function renderProducts() {
   const query = $("search-input").value.trim().toLocaleLowerCase("ar");
   const sortMode = $("sp-sort") ? $("sp-sort").value : "featured";
   const visibleCategoryIds = new Set(state.categories.map((item) => item.key));
-  const products = state.products.filter((product) => product.visible !== false && visibleCategoryIds.has(product.categoryKey))
+  // A product filed only under a test-named category still belongs to the shop: keep it in the
+  // full list instead of hiding it with the category.
+  const products = state.products.filter((product) => product.visible !== false && (visibleCategoryIds.has(product.categoryKey) || isTestCategoryName(product.categoryName)))
     .filter((product) => state.activeCategory === "all" || product.categoryKey === state.activeCategory)
     .filter((product) => !query || `${product.name} ${product.description || ""} ${product.code || ""} ${product.categoryName || ""}`.toLocaleLowerCase("ar").includes(query));
   if (sortMode === "priceAsc") products.sort((a, b) => productPrice(a) - productPrice(b) || String(a.name).localeCompare(String(b.name), "ar"));
@@ -474,7 +476,7 @@ function makeProductCard(product) {
   if (Array.isArray(product.images) && product.images.length > 1) { const count = document.createElement("span"); count.className = "photo-count"; count.textContent = `${product.images.length} صور`; image.append(count); }
   if (validVideo(product.videoUrl)) { const badge = document.createElement("span"); badge.className = "video-badge"; badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 9 6-9 6z"></path></svg> فيديو'; image.append(badge); }
   const info = document.createElement("div"); info.className = "product-info";
-  const category = document.createElement("span"); category.className = "product-category"; category.textContent = escapeText(product.categoryName);
+  const category = document.createElement("span"); category.className = "product-category"; category.textContent = escapeText(isTestCategoryName(product.categoryName) ? "" : product.categoryName); category.hidden = isTestCategoryName(product.categoryName);
   const name = document.createElement("button"); name.type = "button"; name.className = "product-name"; name.textContent = escapeText(product.name); name.addEventListener("click", () => openProductDetails(product));
   const description = document.createElement("p"); description.className = "product-description"; const publicText = publicDescription(product.description); description.textContent = escapeText(publicText); description.hidden = !publicText;
   const prices = document.createElement("div"); prices.className = "price-line";
