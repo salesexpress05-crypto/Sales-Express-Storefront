@@ -46,8 +46,12 @@ function restoreCart() {
 function saveOrderHistory(items) { try { localStorage.setItem(ordersStorageKey(), JSON.stringify(items.slice(0, 30))); } catch {} }
 
 function dbUrl(path) { return `${firebaseDatabaseUrl.replace(/\/$/, "")}/${path}.json`; }
+/* Reads go through the browser cache with Firebase's ETag. The store catalogue is
+   megabytes of inline images, so a shopper who comes back should not pull it again;
+   Firebase still revalidates on every load, so an edited price shows at once and an
+   unchanged catalogue costs a 304 with no body. */
 async function read(path) {
-  const response = await fetch(dbUrl(path), { headers: { "Accept": "application/json" }, cache: "no-store" });
+  const response = await fetch(dbUrl(path), { headers: { "Accept": "application/json", "X-Firebase-ETag": "true" }, cache: "default" });
   if (!response.ok) throw new Error(`Firebase رفض قراءة بيانات المتجر (${response.status}).`);
   return response.json();
 }
