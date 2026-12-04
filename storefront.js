@@ -55,6 +55,52 @@ async function read(path) {
   if (!response.ok) throw new Error(`Firebase رفض قراءة بيانات المتجر (${response.status}).`);
   return response.json();
 }
+/* A store the cashier server publishes is read from its catalog file instead of Firebase. The decision lives
+   in one place, tools/server-owned-stores.json, the same list the catalogue generator obeys. Every failure
+   here (list missing, unreadable, store not listed, file missing or malformed) answers "not owned" or null,
+   which sends the page to Firebase exactly as before: a shopper never sees an empty shop because of this. */
+async function isServerOwned(id) {
+  try {
+    const response = await fetch("tools/server-owned-stores.json", { headers: { Accept: "application/json" }, cache: "no-cache" });
+    if (!response.ok) return false;
+    const list = await response.json();
+    return !!list && Array.isArray(list.stores) && list.stores.includes(id);
+  } catch (e) { return false; }
+}
+function categoryKeyFor(name) {
+  let h = 5381; const value = String(name);
+  for (let i = 0; i < value.length; i++) h = ((h * 33) ^ value.charCodeAt(i)) >>> 0;
+  return `cat_${h.toString(16)}`;
+}
+/* catalog-<key>.json (v1) to the product and category objects the page already renders. The file has no
+   category list, no description and no image array, so categories come from the product category names, the
+   description stays empty and the picture is the one media/ path the file carries. */
+function catalogToPageData(catalog) {
+  if (!catalog || catalog.v !== 1 || !Array.isArray(catalog.products)) return null;
+  const categories = {}; const products = {}; let order = 0;
+  for (const item of catalog.products) {
+    if (!item || !item.productKey || !item.name) continue;
+    const categoryName = item.category ? String(item.category) : "";
+    const categoryKey = categoryName ? categoryKeyFor(categoryName) : "";
+    if (categoryKey && !categories[categoryKey]) categories[categoryKey] = { name: categoryName, sortOrder: order++ };
+    const media = typeof item.imageUrl === "string" ? item.imageUrl.match(/(?:^|\/)(media\/[a-z0-9]{8,64}\.(?:jpe?g|png|webp))$/i) : null;
+    products[item.productKey] = {
+      name: String(item.name), code: item.code ? String(item.code) : "",
+      price: item.fullPrice, discountPrice: item.salePrice,
+      categoryKey, categoryName, qty: item.qty, visible: true, description: "",
+      images: media ? [media[1]] : []
+    };
+  }
+  return { categories, products };
+}
+async function readServerCatalog(id) {
+  try {
+    if (!(await isServerOwned(id))) return null;
+    const response = await fetch(`catalog/catalog-${encodeURIComponent(id)}.json`, { headers: { Accept: "application/json" }, cache: "no-cache" });
+    if (!response.ok) return null;
+    return catalogToPageData(await response.json());
+  } catch (e) { return null; }
+}
 async function createOrder(payload) {
   const response = await fetch(dbUrl(`storefrontOrders/${storeId}`), {
     method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -913,7 +959,10 @@ async function loadStore() {
       return;
     }
     const root = `storefrontPublic/${storeId}`;
-    const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), read(`${root}/products`), loadMediaManifest()]);
+    const fromServer = await readServerCatalog(storeId);
+    const [settings, categoryData, productData] = fromServer
+      ? await Promise.all([read(`${root}/settings`), fromServer.categories, fromServer.products, loadMediaManifest()])
+      : await Promise.all([read(`${root}/settings`), read(`${root}/categories`), read(`${root}/products`), loadMediaManifest()]);
     state.settings = settings || {};
     const redirectTo = typeof settings?.redirectTo === "string" ? settings.redirectTo : "";
     if (redirectTo && redirectTo !== storeId && safeId.test(redirectTo)) {

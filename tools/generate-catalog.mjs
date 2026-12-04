@@ -5,7 +5,7 @@
    Writes stores-index.json plus one catalog-<storeKey>.json per store.
    A store listed in tools/server-owned-stores.json is published by the cashier server, so this
    script never writes or reads its catalog file; the store stays in stores-index.json with the
-   same catalogUrl (no ?v= hash, productCount null) because the server owns those two facts.
+   entry built from the server's file when it exists in catalog/ (count, updatedAt, ?v= hash); productCount null when it does not.
    Reads only public nodes (the same ones the storefront page reads).
    Images are NOT embedded in this file. The database stores them inline as base64
    (one product image is ~260 KB), so a cashier app that read the database node just to
@@ -96,6 +96,20 @@ for (const [storeKey, entry] of Object.entries(directory)) {
       catalogUrl: `${SITE}catalog/catalog-${storeKey}.json`,
       publishedBy: "server"
     });
+    /* The server wrote this file and this script only reads it, so the index stays accurate with
+       one writer: the count, the freshness and the ?v= cache-buster all come from the file itself.
+       No file yet means null, which is the honest answer. */
+    const ownedFile = `catalog/catalog-${storeKey}.json`;
+    try {
+      const ownedText = await readFile(ownedFile, "utf8");
+      const ownedCatalog = JSON.parse(ownedText);
+      const entryOut = index.stores[index.stores.length - 1];
+      entryOut.productCount = Array.isArray(ownedCatalog.products) ? ownedCatalog.products.length : num(ownedCatalog.productCount);
+      entryOut.updatedAt = ownedCatalog.generatedAt ? String(ownedCatalog.generatedAt) : entryOut.updatedAt;
+      entryOut.catalogUrl = `${SITE}catalog/catalog-${storeKey}.json?v=${versionOf(ownedText)}`;
+    } catch (error) {
+      if (!error || error.code !== "ENOENT") console.log(`warning: ${ownedFile} could not be read (${error && error.message}); index entry left without a count`);
+    }
     console.log(`skipped ${storeKey}: published by the server`);
     continue;
   }
