@@ -122,7 +122,7 @@ function renderOrderHistory() {
       const strip = document.createElement("div"); strip.className = "history-thumbs";
       items.slice(0, 4).forEach((item) => {
         const product = state.products.find((entry) => entry.code === item.code);
-        const src = product ? (product.images || []).find(validImage) : "";
+        const src = product ? imageSource(pickImage(product.images)) : "";
         if (src) { const img = document.createElement("img"); img.className = "history-thumb"; img.alt = item.name || ""; img.src = src; strip.append(img); }
         else { const ph = document.createElement("span"); ph.className = "history-thumb is-empty"; ph.setAttribute("aria-hidden", "true"); ph.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M4 17l5-5 4 4 3-2 4 4"></path></svg>'; strip.append(ph); }
       });
@@ -366,17 +366,48 @@ function escapeText(value) { return String(value ?? ""); }
 function productPrice(product) { return Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); }
 function discountPercent(product) { const full = Number(product.price || 0), sale = Number(product.discountPrice || 0); return full > 0 && sale > 0 && sale < full ? Math.round((1 - sale / full) * 100) : 0; }
 function validImage(value) { return typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(value); }
+/* Images live in the database as base64. tools/extract-images.mjs also writes each one to
+   media/<hash>.<ext> and lists it in media/manifest.json. The page prefers the file when the
+   manifest has an entry and keeps the inline image otherwise, so a store whose pictures are
+   still inline renders exactly as before. A media/ path stored directly in the database is
+   accepted too. */
+const MEDIA = new Map();
+let mediaPending = null;
+function isMediaPath(value) { return typeof value === "string" && /^media\/[a-z0-9]{8,64}\.(jpe?g|png|webp)$/i.test(value); }
+function mediaKeyOf(value) { const comma = value.indexOf(","); return `${value.length}:${value.slice(comma + 1, comma + 41)}`; }
+function pickImage(list) { if (!Array.isArray(list)) return ""; for (const value of list) { if (validImage(value) || isMediaPath(value)) return value; } return ""; }
+function imageSource(value) {
+  if (typeof value !== "string" || !value) return "";
+  if (isMediaPath(value)) return value;
+  if (!validImage(value)) return "";
+  return MEDIA.get(mediaKeyOf(value)) || value;
+}
+function loadMediaManifest() {
+  if (mediaPending) return mediaPending;
+  mediaPending = fetch("media/manifest.json", { headers: { Accept: "application/json" } })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      for (const [key, entry] of Object.entries((data && data.images) || {})) {
+        const path = typeof entry === "string" ? entry : entry && entry.path;
+        if (key && isMediaPath(path)) MEDIA.set(key, path);
+      }
+      return MEDIA;
+    })
+    .catch(() => MEDIA);
+  return mediaPending;
+}
 function validVideo(value) { try { const url = new URL(value); return url.protocol === "https:" && /\.(mp4|webm|ogg)$/i.test(url.pathname); } catch { return false; } }
 
 function setBrand() {
   const name = state.settings.storeName?.trim() || "متجر العملاء";
-  const hasLogo = validImage(state.settings.logoBase64);
+  const logoSource = imageSource(state.settings.logoBase64);
+  const hasLogo = !!logoSource;
   document.body.classList.add("store-mode");
   $("app-footer").hidden = false;
   $("header-brand").href = "#products";
   $("header-brand").setAttribute("aria-label", `الانتقال إلى منتجات ${name}`);
   const headerLogo = $("header-logo"); headerLogo.hidden = !hasLogo;
-  if (hasLogo) { headerLogo.src = state.settings.logoBase64; headerLogo.alt = `شعار ${name}`; }
+  if (hasLogo) { headerLogo.src = logoSource; headerLogo.alt = `شعار ${name}`; }
   const headerName = $("header-brand-name"); headerName.className = "store-brand-name"; text(headerName, name);
   text($("header-brand-subtitle"), "التسوق الإلكتروني");
   text($("store-hero-kicker"), `أهلًا بك في ${name}`); document.title = `${name} | المتجر الإلكتروني`;
@@ -422,7 +453,7 @@ function makeProductCard(product) {
   const card = document.createElement("article"); card.className = "product-card";
   card.addEventListener("click", (event) => { if (!event.target.closest("button")) openProductDetails(product); });
   const image = document.createElement("button"); image.className = "product-image"; image.type = "button"; image.setAttribute("aria-label", `عرض تفاصيل ${product.name}`); image.addEventListener("click", () => openProductDetails(product));
-  const firstImage = Array.isArray(product.images) ? product.images.find(validImage) : "";
+  const firstImage = imageSource(pickImage(product.images));
   if (firstImage) { const img = document.createElement("img"); img.src = firstImage; img.alt = escapeText(product.name); img.loading = "lazy"; image.append(img); }
   else { const empty = document.createElement("span"); empty.className = "image-placeholder"; empty.setAttribute("aria-hidden", "true"); empty.innerHTML = '<svg viewBox="0 0 80 80"><rect x="13" y="18" width="54" height="48" rx="8"/><path d="m18 57 17-18 11 11 8-8 13 16M29 31h.01"/></svg>'; image.append(empty); }
   if (Number(product.discountPrice) > 0 && Number(product.price) > 0) { const discount = Math.max(1, Math.round((1 - Number(product.discountPrice) / Number(product.price)) * 100)); const badge = document.createElement("span"); badge.className = "discount-badge"; badge.textContent = `خصم ${discount}%`; image.append(badge); }
@@ -502,20 +533,20 @@ async function shareProduct(code) {
 function openFrame(payload) {
   state.framePayload = payload; $("frame-overlay").hidden = false; document.body.classList.add("lock-scroll");
   const store = payload.view === "store" ? (payload.store || {}) : { storeName: payload.storeName, logoBase64: payload.logoBase64 || payload.product?.storeLogoBase64 };
-  const frameLogo = $("frame-brand-logo"); const hasLogo = validImage(store.logoBase64);
-  frameLogo.hidden = !hasLogo; if (hasLogo) { frameLogo.src = store.logoBase64; frameLogo.alt = `شعار ${store.storeName || "المتجر"}`; }
+  const frameLogo = $("frame-brand-logo"); const logoSource = imageSource(store.logoBase64); const hasLogo = !!logoSource;
+  frameLogo.hidden = !hasLogo; if (hasLogo) { frameLogo.src = logoSource; frameLogo.alt = `شعار ${store.storeName || "المتجر"}`; }
   text($("frame-brand-name"), store.storeName || "تفاصيل المنتج");
   const frame = $("store-frame");
   const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
   frame.onload = () => { sendPayload(); framePayloadRetry = 0; const retry = () => { if (!state.framePayload || framePayloadRetry++ >= 12) return; sendPayload(); setTimeout(retry, 160); }; setTimeout(retry, 160); };
-  frame.src = "product-frame.html?v=20261203z1";
+  frame.src = "product-frame.html?v=20261204bc";
 }
 // Recently viewed: a shopper who comes back should not have to find the item again.
 const recentStorageKey = () => `sales-express-recent:${storeId}`;
 function readRecent() { try { const data = JSON.parse(localStorage.getItem(recentStorageKey()) || "[]"); return Array.isArray(data) ? data : []; } catch { return []; } }
 function rememberViewed(product) {
   if (!product || !product.code) return;
-  const entry = { code: product.code, name: product.name || "", image: (product.images || []).find(validImage) || "" };
+  const entry = { code: product.code, name: product.name || "", image: imageSource(pickImage(product.images)) };
   const list = readRecent().filter((item) => item.code !== entry.code);
   list.unshift(entry);
   try { localStorage.setItem(recentStorageKey(), JSON.stringify(list.slice(0, 8))); } catch {}
@@ -536,7 +567,7 @@ function renderRecent() {
   items.slice(0, 8).forEach((item) => {
     const button = document.createElement("button"); button.type = "button"; button.className = "se-recent-card";
     button.setAttribute("aria-label", `عرض ${item.name}`);
-    if (item.image) { const img = document.createElement("img"); img.src = item.image; img.alt = ""; img.loading = "lazy"; button.append(img); }
+    if (item.image) { const img = document.createElement("img"); img.src = imageSource(item.image); img.alt = ""; img.loading = "lazy"; button.append(img); }
     else { const ph = document.createElement("span"); ph.className = "se-recent-ph"; ph.textContent = (item.name || "?").trim().charAt(0); button.append(ph); }
     const label = document.createElement("span"); label.className = "se-recent-name"; label.textContent = item.name || "";
     button.append(label);
@@ -552,8 +583,10 @@ function openProductDetails(product, options = {}) {
   const related = state.products
     .filter((item) => item.code !== product.code && item.visible !== false && item.categoryKey === product.categoryKey)
     .slice(0, 6)
-    .map((item) => ({ code: item.code, name: item.name, price: item.price, discountPrice: item.discountPrice, image: (item.images || []).find(validImage) || "" }));
-  openFrame({ view: "product", product: { ...product, storeLogoBase64: state.settings.logoBase64 }, related, storeName: state.settings.storeName, logoBase64: state.settings.logoBase64 });
+    .map((item) => ({ code: item.code, name: item.name, price: item.price, discountPrice: item.discountPrice, image: imageSource(pickImage(item.images)) }));
+  const frameLogoSource = imageSource(state.settings.logoBase64);
+  const frameImages = (Array.isArray(product.images) ? product.images : []).map(imageSource).filter(Boolean);
+  openFrame({ view: "product", product: { ...product, images: frameImages, storeLogoBase64: frameLogoSource }, related, storeName: state.settings.storeName, logoBase64: frameLogoSource });
   applyProductMeta(product);
   rememberViewed(product); renderRecent();
   injectJsonLd("se-product-schema", {
@@ -564,7 +597,7 @@ function openProductDetails(product, options = {}) {
   });
   if (!options.keepUrl) setProductParam(product);
 }
-function openStoreDetails() { openFrame({ view: "store", store: state.settings }); }
+function openStoreDetails() { openFrame({ view: "store", store: { ...state.settings, logoBase64: imageSource(state.settings.logoBase64) } }); }
 function closeFrame() { framePayloadRetry = 0; $("frame-overlay").hidden = true; $("store-frame").src = "about:blank"; state.framePayload = null; state.openProduct = null; clearProductMeta(); setProductParam(null); if (!$("cart-drawer").classList.contains("open") && !$("checkout-modal").classList.contains("open")) document.body.classList.remove("lock-scroll"); }
 
 function addToCart(code, quantity = 1) {
@@ -582,7 +615,7 @@ function renderCart() {
   for (const [code, entry] of state.cart) {
     count += entry.quantity; total += productPrice(entry.product) * entry.quantity;
     const row = document.createElement("div"); row.className = "cart-row";
-    const image = document.createElement("img"); image.className = "cart-thumb"; image.alt = ""; image.src = entry.product.images?.find(validImage) || "";
+    const image = document.createElement("img"); image.className = "cart-thumb"; image.alt = ""; image.src = imageSource(pickImage(entry.product.images));
     const details = document.createElement("div"); const name = document.createElement("div"); name.className = "cart-row-name"; name.textContent = escapeText(entry.product.name);
     const price = document.createElement("div"); price.className = "cart-row-price"; price.textContent = money(productPrice(entry.product));
     const controls = document.createElement("div"); controls.className = "quantity-control";
@@ -631,7 +664,7 @@ function renderCheckoutItems() {
   for (const [code, entry] of state.cart) {
     count += entry.quantity;
     const row = document.createElement("div"); row.className = "co-item";
-    const img = document.createElement("img"); img.className = "co-thumb"; img.alt = ""; img.src = (entry.product.images || []).find(validImage) || "";
+    const img = document.createElement("img"); img.className = "co-thumb"; img.alt = ""; img.src = imageSource(pickImage(entry.product.images));
     const name = document.createElement("span"); name.className = "co-name"; name.textContent = escapeText(entry.product.name);
     const qty = document.createElement("b"); qty.className = "co-qty"; qty.textContent = "×" + entry.quantity.toLocaleString("ar-EG");
     const price = document.createElement("span"); price.className = "co-price"; price.textContent = money(productPrice(entry.product) * entry.quantity);
@@ -730,9 +763,10 @@ function renderStoreInfo() {
   text($("sp-name"), name);
   if ($("sp-appbar-name")) text($("sp-appbar-name"), name);
   const logo = $("sp-logo"); logo.textContent = "";
-  if (validImage(st.logoBase64)) {
-    const i = document.createElement("img"); i.src = st.logoBase64; i.alt = `شعار ${name}`; logo.append(i);
-    const bi = $("sp-banner-img"); bi.src = st.logoBase64; bi.hidden = false;
+  const infoLogoSource = imageSource(st.logoBase64);
+  if (infoLogoSource) {
+    const i = document.createElement("img"); i.src = infoLogoSource; i.alt = `شعار ${name}`; logo.append(i);
+    const bi = $("sp-banner-img"); bi.src = infoLogoSource; bi.hidden = false;
   } else logo.textContent = name.charAt(0);
   const cats = state.categories.map((c) => String(c.name || "").trim()).filter(Boolean);
   text($("sp-sub"), cats.length ? cats.slice(0, 4).join(" · ") + (cats.length > 4 ? ` · +${cats.length - 4}` : "") : "");
@@ -842,7 +876,7 @@ async function loadStore() {
       return;
     }
     const root = `storefrontPublic/${storeId}`;
-    const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), read(`${root}/products`)]);
+    const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), read(`${root}/products`), loadMediaManifest()]);
     state.settings = settings || {};
     const redirectTo = typeof settings?.redirectTo === "string" ? settings.redirectTo : "";
     if (redirectTo && redirectTo !== storeId && safeId.test(redirectTo)) {
