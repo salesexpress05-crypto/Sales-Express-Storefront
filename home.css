@@ -1834,7 +1834,8 @@ body:not(.store-mode) .footer-brand img {
   flex-direction: column;
   gap: 10px;
   margin-top: 12px;
-  max-width: 560px;
+  max-width: 880px;
+  margin-inline: auto;
 }
 
 .store-card {
