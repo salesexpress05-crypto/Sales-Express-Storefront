@@ -2014,3 +2014,15 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   .store-mode .sp-toolbar { flex-wrap: nowrap; }
   .store-mode .sp-toolbar .sp-search { flex: 1 1 0; }
 }
+
+/* Phone store header: the blurred strip is a blur of the shop's own logo, which for a black logo
+   on black shows nothing. Drop it, sit the logo on white, and give the block one alignment: right. */
+@media (max-width: 620px) {
+  .store-mode .sp-banner { display: none; }
+  .store-mode .sp-body { margin-top: 0; padding-top: 18px; justify-content: flex-start; align-items: flex-start; }
+  .store-mode .sp-logo { margin: 0; }
+  .store-mode .sp-main { flex-basis: 100%; text-align: start; }
+  .store-mode .sp-main h1,
+  .store-mode .sp-main p { text-align: start; }
+  .store-mode .sp-stats { justify-content: flex-start; }
+}
