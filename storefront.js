@@ -124,7 +124,7 @@ function renderOrderHistory() {
         const product = state.products.find((entry) => entry.code === item.code);
         const src = product ? (product.images || []).find(validImage) : "";
         if (src) { const img = document.createElement("img"); img.className = "history-thumb"; img.alt = item.name || ""; img.src = src; strip.append(img); }
-        else { const ph = document.createElement("span"); ph.className = "history-thumb is-empty"; ph.setAttribute("aria-hidden", "true"); ph.textContent = String(item.name || "?").trim().charAt(0); strip.append(ph); }
+        else { const ph = document.createElement("span"); ph.className = "history-thumb is-empty"; ph.setAttribute("aria-hidden", "true"); ph.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M4 17l5-5 4 4 3-2 4 4"></path></svg>'; strip.append(ph); }
       });
       if (items.length > 4) { const more = document.createElement("span"); more.className = "history-thumb is-more"; more.textContent = "+" + (items.length - 4).toLocaleString("ar-EG"); strip.append(more); }
       details.append(strip);
