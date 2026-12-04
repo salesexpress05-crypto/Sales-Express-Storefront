@@ -12,6 +12,10 @@
    Rules:
    - --apply refuses to run unless a backup file for this exact run exists and the media files
      it points to are already served from the site (HTTP 200 and identical bytes).
+   - --apply refuses, and writes nothing, if any field it planned to rewrite no longer holds the
+     value it read when the plan was made. A product saved while the migration is running would
+     otherwise be overwritten with an older image path. If a field moves during the write loop,
+     the fields already written are restored before it exits.
    - Only fields holding a data:image base64 string are replaced. Prices, qty, names are never touched.
    - Replacement value is the same "media/<hash>.<ext>" path tools/extract-images.mjs writes.
      The page already accepts that shape next to inline images (v5.41). */
@@ -19,7 +23,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 
 const DB = process.env.SE_DB_URL || "https://sales-express-be15c-default-rtdb.firebaseio.com"; /* SE_DB_URL is for tests only */
-const SITE = "https://salesexpress05-crypto.github.io/Sales-Express-Storefront/";
+const SITE = process.env.SE_SITE_URL || "https://salesexpress05-crypto.github.io/Sales-Express-Storefront/"; /* SE_SITE_URL is for tests only */
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const valueOf = (name) => { const i = args.indexOf(name); return i > -1 ? args[i + 1] : null; };
@@ -117,5 +121,29 @@ for (const [path, bytes] of media) {
   const size = r.ok ? (await r.arrayBuffer()).byteLength : -1;
   if (size !== bytes) { console.error(`refusing: ${path} is not served with the expected bytes (got ${size}, want ${bytes})`); process.exit(2); }
 }
-for (const [path, n] of Object.entries(plan)) { await put(path, n.after); console.log("rewrote", path); }
+/* Guard: a field that moved since the plan was made is not overwritten.
+   Pre-flight first so an untouched database is never half-migrated, then a per-field re-read
+   immediately before each write; if one moves mid-run, undo what was already written and stop. */
+const moved = [];
+for (const [path, n] of Object.entries(plan)) {
+  let now;
+  try { now = await get(path); } catch (e) { moved.push(`${path} (unreadable: ${e.message})`); continue; }
+  if (now !== n.before) moved.push(path);
+}
+if (moved.length) {
+  console.error(`refusing: ${moved.length} field(s) changed since the plan was made. Nothing was written.`);
+  for (const m of moved) console.error("  changed:", m);
+  process.exit(3);
+}
+const written = [];
+for (const [path, n] of Object.entries(plan)) {
+  const now = await get(path);
+  if (now !== n.before) {
+    console.error(`refusing: ${path} changed while the migration was running.`);
+    for (const [done, before] of written.reverse()) { await put(done, before); console.error("  restored", done); }
+    console.error(written.length ? "restored every field this run had written." : "nothing had been written yet.");
+    process.exit(3);
+  }
+  await put(path, n.after); written.push([path, n.before]); console.log("rewrote", path);
+}
 console.log("done. Roll back with: node tools/migrate-images.mjs --rollback", backupFile);
