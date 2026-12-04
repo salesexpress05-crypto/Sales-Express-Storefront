@@ -1936,3 +1936,9 @@ body.app-mode .stores-grid .store-card .store-acts {
   justify-content: flex-start !important;
 }
 body.app-mode .stores-grid .store-card .store-meta { align-items: center; }
+
+/* Only-child legacy rule centres the action buttons in a 420px box; rows read from the start. */
+body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
+  max-width: none;
+  margin-inline: 0;
+}
