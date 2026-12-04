@@ -311,7 +311,7 @@ function makeClickable(card) {
       var t = psTotals();
       countEl.textContent = (psRunning && !psRows) ? "بندوّر في منتجات المتاجر…" : (t.total ? ("نتايج المنتجات: " + t.total + " في " + t.withMatch + (t.withMatch === 1 ? " متجر" : " متاجر")) : "مفيش منتجات مطابقة في المتاجر");
     } else {
-      countEl.textContent = items.length ? (filtered ? arCount(list.length) + " من " + items.length : arCount(items.length)) : "";
+      countEl.textContent = items.length ? (filtered ? (list.length ? arCount(list.length) + " من " + items.length : "") : arCount(items.length)) : "";
     }
     var al = document.getElementById("stores-appline-text");
     if (al) al.textContent = (areaSel && areaSel.value) || "كل المناطق";
