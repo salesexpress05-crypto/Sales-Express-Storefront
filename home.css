@@ -2026,3 +2026,7 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   .store-mode .sp-main p { text-align: start; }
   .store-mode .sp-stats { justify-content: flex-start; }
 }
+@media (max-width: 620px) {
+  .store-mode .sp-body { flex-wrap: nowrap; align-items: center; gap: 12px; }
+  .store-mode .sp-main { flex: 1 1 auto; min-width: 0; }
+}
