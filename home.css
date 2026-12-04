@@ -1926,3 +1926,13 @@ body.app-mode .stores-grid .store-acts { justify-content: flex-start; }
     padding: 14px;
   }
 }
+
+/* Row internals: legacy sheet centres meta lines and buttons; keep the row reading from the right. */
+body.app-mode .stores-grid .store-card .store-meta,
+body.app-mode .stores-grid .store-card .store-place,
+body.app-mode .stores-grid .store-card .store-facts,
+body.app-mode .stores-grid .store-card .store-acts {
+  text-align: start !important;
+  justify-content: flex-start !important;
+}
+body.app-mode .stores-grid .store-card .store-meta { align-items: center; }
