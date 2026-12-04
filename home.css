@@ -1957,7 +1957,7 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
     min-width: 0;
   }
   body.app-mode .stores-grid .store-meta > strong {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1971,6 +1971,7 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   }
   body.app-mode .stores-grid .store-acts {
     flex: 0 0 auto;
+    width: auto;
     margin: 0;
     margin-inline-start: auto;
   }
