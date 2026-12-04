@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.36 (20261204b7)
+version: v5.37 (20261204b8)
 updated: 2026-12-04
-notes: sticky app bar parks below the site header, no content clipped under it, opening screen cleared on back
+notes: app screen starts just below the header, stronger glass header, full-width card only for a single store
