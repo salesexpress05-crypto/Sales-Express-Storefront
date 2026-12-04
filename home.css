@@ -1798,3 +1798,99 @@ body:not(.store-mode) .footer-brand img {
   .sx-strip-grid { grid-template-columns: 1fr; }
   .sx-shot-phone img { height: 260px; }
 }
+
+/* ============================================================
+   Stores directory — vertical list in the shape customers know
+   ============================================================ */
+.sx-stores .sx-stores-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.sx-stores .sx-search { min-width: 0; }
+.sx-stores #stores-cat,
+.sx-stores #stores-area { display: none !important; }
+.sx-stores #stores-sort { justify-self: start; width: auto; min-width: 150px; max-width: 62%; }
+
+.sx-stores .sx-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 6px;
+  margin: 10px -2px 0;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.sx-stores .sx-chips::-webkit-scrollbar { display: none; }
+.sx-stores .sx-chips button,
+.sx-stores .sx-chips span { flex: 0 0 auto; white-space: nowrap; }
+
+.stores-recent { padding: 8px 10px; border-radius: 14px; gap: 8px; }
+
+.stores-grid {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  max-width: 560px;
+}
+
+.store-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-areas: "logo meta";
+  align-items: start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+}
+.store-card:hover { transform: translateY(-2px); }
+.store-cover { display: none !important; }
+
+.store-logo { grid-area: logo; width: 56px; height: 56px; border-radius: 14px; font-size: 20px; }
+
+.store-meta {
+  grid-area: meta;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.store-meta > strong { order: 1; flex: 0 1 auto; font-size: 15px; }
+.store-new { order: 2; flex: 0 0 auto; padding: 2px 8px; }
+.store-place { order: 3; flex: 1 0 100%; font-size: 12px; }
+.store-facts { order: 4; flex: 1 0 100%; font-size: 11.5px; margin-top: 2px; }
+.store-acts { order: 5; flex: 1 0 100%; margin-top: 6px; }
+.store-chips,
+.store-upd,
+.store-go { display: none; }
+
+.store-card::after {
+  content: "\2039";
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--sx-ink-3);
+  opacity: .55;
+}
+
+@media (min-width: 900px) {
+  .sx-stores .sx-stores-bar { grid-template-columns: minmax(0, 1fr) 190px; }
+  .store-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: start;
+    padding: 14px;
+  }
+  .store-logo { width: 72px; height: 72px; border-radius: 16px; }
+  .store-chips { display: flex; order: 5; flex: 1 0 100%; }
+  .store-acts { order: 6; }
+  .store-upd { display: block; order: 7; flex: 1 0 100%; }
+}
