@@ -1942,3 +1942,36 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   max-width: none;
   margin-inline: 0;
 }
+
+/* Desktop row: one line across the width - logo, name+badge, area, counts, actions, chevron. */
+@media (min-width: 900px) {
+  body.app-mode .stores-grid .store-card {
+    padding-block: 14px;
+    padding-inline: 16px 46px;
+    align-items: center;
+  }
+  body.app-mode .stores-grid .store-meta {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+  }
+  body.app-mode .stores-grid .store-meta > strong {
+    flex: 0 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.app-mode .stores-grid .store-new,
+  body.app-mode .stores-grid .store-place,
+  body.app-mode .stores-grid .store-facts {
+    flex: 0 0 auto;
+    margin-top: 0;
+    white-space: nowrap;
+  }
+  body.app-mode .stores-grid .store-acts {
+    flex: 0 0 auto;
+    margin: 0;
+    margin-inline-start: auto;
+  }
+}
