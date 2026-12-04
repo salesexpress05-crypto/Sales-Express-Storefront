@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.39 (20261204ba)
+version: v5.40 (20261204bb)
 updated: 2026-12-04
-notes: store page uses the same solid header, catalog generator + catalog files
+notes: history thumb icon, store logo cover, dark selects and recent label, single product fills row
