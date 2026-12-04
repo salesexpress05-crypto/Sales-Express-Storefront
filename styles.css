@@ -1001,7 +1001,7 @@ body.lock-scroll .se-cartbar{opacity:0;pointer-events:none;transform:translate(-
 body.app-mode .hero-band,body.app-mode #download,body.app-mode .benefit-strip,body.app-mode #features,body.app-mode #apps,body.app-mode #workflow,body.app-mode #plans,body.app-mode #faq,body.app-mode .contact-section,body.app-mode #privacy{display:none!important}
 body.app-mode{--se-hdr:64px}
 /* v5.36: keep the first row clear of the sticky header */
-body.app-mode .stores-section{padding:calc(var(--se-hdr,64px) + 6px) 0 44px;background:#f4f6f8}
+body.app-mode .stores-section{padding:12px 0 44px;background:#f4f6f8}
 body.app-mode{scroll-padding-top:calc(var(--se-hdr,64px) + 64px)}
 body.app-mode .stores-section .section-intro{display:none}
 body.app-mode .stores-section>.wrap{width:min(100% - 20px,980px);margin:0 auto}
@@ -1121,8 +1121,12 @@ body.store-mode #store-profile{animation:sp-in .26s ease-out both}
 }
 @media(prefers-reduced-motion:reduce){#se-open{transition:none}#se-open .seo-spin{animation:none}body.store-mode #store-profile{animation:none}}
 /* v5.35: no half-empty grid rows — a lone trailing card takes the full row on phones. */
-@media(max-width:850px){
-  body.app-mode .stores-grid > .store-card:last-child:nth-child(odd){grid-column:1/-1}
-  body.app-mode .stores-grid > .store-card:last-child:nth-child(odd) .store-cover{height:88px}
-}
 body.app-mode .stores-grid:has(> .store-card:only-child) .store-new{align-self:center}
+
+/* v5.37: the glass header must actually blur what passes under it, and the app screen starts
+   right below the header instead of under a 70px hole. */
+body.app-mode .site-header{background:#fffffffa!important;-webkit-backdrop-filter:saturate(170%) blur(30px)!important;backdrop-filter:saturate(170%) blur(30px)!important;border-color:#e9ebee!important}
+body.app-mode .site-header .header-main{background:transparent}
+@media(prefers-color-scheme:dark){
+  body.app-mode .site-header{background:rgba(13,20,28,.97)!important;border-color:#22303e!important}
+}
