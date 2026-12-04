@@ -413,14 +413,29 @@ function setBrand() {
   text($("store-hero-kicker"), `أهلًا بك في ${name}`); document.title = `${name} | المتجر الإلكتروني`;
 }
 
+// Arabic search: shoppers type بيبسى for بيبسي, جبنه for جبنة, كوكا كولا for كوكاكولا.
+// Compare on a normalised key with the spaces dropped as a second chance.
+function arKey(value) {
+  return String(value || "")
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/[ىي]/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+    .replace(/\s+/g, " ").trim().toLocaleLowerCase("ar");
+}
+function arMatch(haystack, query) {
+  const q = arKey(query);
+  if (!q) return true;
+  const h = arKey(haystack);
+  return h.includes(q) || h.replace(/\s+/g, "").includes(q.replace(/\s+/g, ""));
+}
+
 function renderCategories() {
   const nav = $("category-nav"); nav.replaceChildren();
   const quickNav = $("quick-category-nav"); quickNav.replaceChildren();
-  const query = $("category-search-input").value.trim().toLocaleLowerCase("ar");
+  const query = $("category-search-input").value.trim();
   const makeChip = (key, name, allProducts = false, quick = false) => { const chip = document.createElement("button"); chip.className = `${quick ? "quick-category-chip" : "category-chip"} ${state.activeCategory === key ? "active" : ""}`; chip.type = "button"; if (allProducts) chip.innerHTML = '<span class="category-dot"></span><span>كل المنتجات</span>'; else chip.textContent = name; chip.addEventListener("click", () => chooseCategory(key)); return chip; };
   nav.append(makeChip("all", "كل المنتجات", true));
   quickNav.append(makeChip("all", "كل المنتجات", true, true));
-  const filtered = state.categories.filter((category) => !query || category.name.toLocaleLowerCase("ar").includes(query));
+  const filtered = state.categories.filter((category) => arMatch(category.name, query));
   for (const category of filtered) {
     nav.append(makeChip(category.key, category.name));
   }
@@ -431,14 +446,14 @@ function renderCategories() {
 function chooseCategory(key) { state.activeCategory = key; renderCategories(); renderProducts(); $("category-panel").hidden = true; $("categories-open").setAttribute("aria-expanded", "false"); }
 
 function renderProducts() {
-  const query = $("search-input").value.trim().toLocaleLowerCase("ar");
+  const query = $("search-input").value.trim();
   const sortMode = $("sp-sort") ? $("sp-sort").value : "featured";
   const visibleCategoryIds = new Set(state.categories.map((item) => item.key));
   // A product filed only under a test-named category still belongs to the shop: keep it in the
   // full list instead of hiding it with the category.
   const products = state.products.filter((product) => product.visible !== false && (visibleCategoryIds.has(product.categoryKey) || isTestCategoryName(product.categoryName)))
     .filter((product) => state.activeCategory === "all" || product.categoryKey === state.activeCategory)
-    .filter((product) => !query || `${product.name} ${product.description || ""} ${product.code || ""} ${product.categoryName || ""}`.toLocaleLowerCase("ar").includes(query));
+    .filter((product) => arMatch(`${product.name} ${product.description || ""} ${product.code || ""} ${product.categoryName || ""}`, query));
   if (sortMode === "priceAsc") products.sort((a, b) => productPrice(a) - productPrice(b) || String(a.name).localeCompare(String(b.name), "ar"));
   else if (sortMode === "priceDesc") products.sort((a, b) => productPrice(b) - productPrice(a) || String(a.name).localeCompare(String(b.name), "ar"));
   else if (sortMode === "discount") products.sort((a, b) => discountPercent(b) - discountPercent(a) || productPrice(a) - productPrice(b));
