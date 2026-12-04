@@ -2,11 +2,12 @@
    Rules: never touch Firebase or any cross-origin request, never cache a POST,
    always prefer the network for pages so a new release shows up at once, and fall
    back to the cache only when the network is unavailable. */
-const CACHE = "se-static-v2";
+const CACHE = "se-static-v3";
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css",
+  "./home.css",
   "./storefront.js",
   "./stores.js",
   "./firebase-config.js",
