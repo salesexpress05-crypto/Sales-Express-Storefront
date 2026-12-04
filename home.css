@@ -1916,7 +1916,10 @@ body.app-mode .stores-grid .store-card {
   padding: 12px;
   border-radius: 16px;
   max-width: none;
+  text-align: start;
 }
+body.app-mode .stores-grid .store-meta { justify-content: flex-start; text-align: start; }
+body.app-mode .stores-grid .store-acts { justify-content: flex-start; }
 @media (min-width: 900px) {
   body.app-mode .stores-grid .store-card {
     grid-template-columns: 72px minmax(0, 1fr);
