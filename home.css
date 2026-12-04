@@ -2010,3 +2010,7 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   .store-mode .sp-toolbar .sp-search { flex: 1 1 auto; min-width: 0; height: 46px; padding-inline: 14px; }
   .store-mode .sp-sort { width: auto; flex: 0 0 auto; height: 46px; padding-inline: 12px; font-size: 12px; max-width: 44%; }
 }
+@media (max-width: 620px) {
+  .store-mode .sp-toolbar { flex-wrap: nowrap; }
+  .store-mode .sp-toolbar .sp-search { flex: 1 1 0; }
+}
