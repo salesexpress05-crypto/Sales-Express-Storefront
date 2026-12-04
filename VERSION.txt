@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.37 (20261204b8)
+version: v5.38 (20261204b9)
 updated: 2026-12-04
-notes: app screen starts just below the header, stronger glass header, full-width card only for a single store
+notes: opaque app header so nothing shows through, 12px top gap, equal-width store cards
