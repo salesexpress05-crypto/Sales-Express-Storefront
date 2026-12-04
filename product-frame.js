@@ -17,6 +17,10 @@ function renderFallback() {
 }
 const money = (amount) => `${Number(amount || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 })} ج.م`;
 const validImage = (value) => typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(value);
+/* Pictures may arrive as an inline data URI (unchanged store) or as a media/<hash>.<ext> path
+   written by tools/extract-images.mjs. Both shapes render. */
+const isMediaPath = (value) => typeof value === "string" && /^media\/[a-z0-9]{8,64}\.(jpe?g|png|webp)$/i.test(value);
+const isPicture = (value) => validImage(value) || isMediaPath(value);
 function safeVideoUrl(value) { try { const url = new URL(value); return url.protocol === "https:" && /\.(mp4|webm|ogg)$/i.test(url.pathname) ? url.href : ""; } catch { return ""; } }
 function send(action, code, quantity) { parent.postMessage({ source: "sales-express-frame", action, code, quantity }, location.origin); }
 const SOCIAL_ICONS = {
@@ -32,7 +36,7 @@ function renderStore(store) {
   content.replaceChildren(); content.className = "frame-content store-info-content";
   const hero = element("section", "store-info-hero");
   const mark = element("div", "store-info-mark");
-  if (validImage(store.logoBase64)) { const logo = document.createElement("img"); logo.src = store.logoBase64; logo.alt = "شعار المتجر"; logo.addEventListener("load", () => { if (logo.naturalWidth > logo.naturalHeight * 1.5) mark.classList.add("wide"); }); mark.append(logo); }
+  if (isPicture(store.logoBase64)) { const logo = document.createElement("img"); logo.src = store.logoBase64; logo.alt = "شعار المتجر"; logo.addEventListener("load", () => { if (logo.naturalWidth > logo.naturalHeight * 1.5) mark.classList.add("wide"); }); mark.append(logo); }
   else mark.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 25h40l-4 29H16zM22 26a10 10 0 0 1 20 0M24 38h16"/></svg>';
   const kicker = element("span", "frame-eyebrow", "معلومات المتجر");
   const title = element("h1", "store-info-title", store.storeName || "متجر العملاء");
@@ -85,7 +89,7 @@ function openZoom(src, alt) {
 }
 function renderProduct(product, storeName, related) {
   content.replaceChildren(); content.className = "frame-content product-detail-content";
-  const images = Array.isArray(product.images) ? product.images.filter(validImage) : [];
+  const images = Array.isArray(product.images) ? product.images.filter(isPicture) : [];
   const gallery = element("section", "detail-gallery");
   const stage = element("div", "gallery-stage");
   const hero = document.createElement("img"); hero.className = "gallery-main-image"; hero.alt = product.name || "صورة المنتج";
@@ -112,7 +116,7 @@ function renderProduct(product, storeName, related) {
   const description = element("p", "detail-description", fullDescription || "لا يوجد وصف إضافي لهذا المنتج.");
   const rule = element("div", "detail-divider");
   const store = element("div", "detail-store-line");
-  if (validImage(product.storeLogoBase64)) { const mark = document.createElement("img"); mark.className = "detail-store-logo"; mark.alt = `شعار ${storeName || "المتجر"}`; mark.src = product.storeLogoBase64; store.append(mark); }
+  if (isPicture(product.storeLogoBase64)) { const mark = document.createElement("img"); mark.className = "detail-store-logo"; mark.alt = `شعار ${storeName || "المتجر"}`; mark.src = product.storeLogoBase64; store.append(mark); }
   else { const mark = element("span", "detail-store-fallback", "م"); mark.setAttribute("aria-hidden", "true"); store.append(mark); }
   store.append(element("span", "", `يباع لدى ${storeName || "المتجر"}`));
   let quantity = 1;
