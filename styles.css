@@ -1125,8 +1125,8 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-new{align-self:c
 
 /* v5.37: the glass header must actually blur what passes under it, and the app screen starts
    right below the header instead of under a 70px hole. */
-body.app-mode .site-header{background:#fffffffa!important;-webkit-backdrop-filter:saturate(170%) blur(30px)!important;backdrop-filter:saturate(170%) blur(30px)!important;border-color:#e9ebee!important}
+body.app-mode .site-header{position:sticky!important;top:0!important;margin:0!important;width:100%!important;border:0!important;border-bottom:1px solid #e9ebee!important;border-radius:0!important;background:#fff!important;box-shadow:0 2px 10px rgba(23,33,42,.06)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.app-mode .site-header .header-main{background:transparent}
 @media(prefers-color-scheme:dark){
-  body.app-mode .site-header{background:rgba(13,20,28,.97)!important;border-color:#22303e!important}
+  body.app-mode .site-header{background:#0d141c!important;border-bottom-color:#22303e!important;box-shadow:0 2px 10px rgba(0,0,0,.45)!important}
 }
