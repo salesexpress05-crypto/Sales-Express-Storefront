@@ -205,7 +205,7 @@
     if (safeLogo(s.logo)) { var i = document.createElement("img"); i.src = mediaSrc(s.logo); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
     var meta = el("div", "store-meta");
     meta.append(el("strong", "", s.name));
-    var ut = Date.parse(s.updated); if (ut && Date.now() - ut < 7 * 864e5) meta.append(el("span", "store-new", "جديد"));
+    var ut = Date.parse(s.updated); if (ut && Date.now() - ut < 7 * 864e5) meta.append(el("span", "store-new", "محدّث"));
     var facts = el("div", "store-facts");
     if (s.count !== null) facts.append(el("span", "", s.count + " منتج"));
     if (s.cats.length) facts.append(el("span", "", s.cats.length + " قسم"));
