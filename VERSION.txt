@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.38 (20261204b9)
+version: v5.39 (20261204ba)
 updated: 2026-12-04
-notes: opaque app header so nothing shows through, 12px top gap, equal-width store cards
+notes: store page uses the same solid header, catalog generator + catalog files
