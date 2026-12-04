@@ -395,7 +395,28 @@ function makeClickable(card) {
       save({ y: Math.round(window.scrollY || 0), q: val("stores-search"), cat: val("stores-cat"), sort: val("stores-sort"), area: val("stores-area"), t: Date.now() });
       open(a);
     }, true);
+    // coming back from a store can restore this page from the back/forward cache with the
+    // opening screen still showing, so clear it on every restore.
+    window.addEventListener("pageshow", function () {
+      var o = document.getElementById("se-open"); if (o) o.classList.remove("on");
+    });
+    window.addEventListener("pagehide", function () {
+      var o = document.getElementById("se-open"); if (o) o.classList.remove("on");
+    });
   }
+
+  // The sticky app bar parks under the site header instead of sliding beneath it, and the
+  // section gets the header's real height as top padding so nothing starts underneath it.
+  function measureHeader() {
+    var h = document.querySelector(".site-header");
+    if (!h) return;
+    var px = Math.round(h.getBoundingClientRect().height);
+    if (px > 0) document.documentElement.style.setProperty("--se-hdr", px + "px");
+  }
+  measureHeader();
+  window.addEventListener("resize", measureHeader);
+  window.addEventListener("load", measureHeader);
+  window.addEventListener("orientationchange", measureHeader);
 
   if (isStorePage) {
     var back = document.querySelector(".sp-back");
