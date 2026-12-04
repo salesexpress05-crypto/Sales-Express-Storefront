@@ -1007,8 +1007,14 @@ body.app-mode .stores-bar{position:sticky;top:0;z-index:25;background:#f4f6f8f2;
 body.app-mode .stores-bar .stores-search{background:#fff;border:1px solid #e7eaee;border-radius:12px}
 body.app-mode .stores-chips-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:8px}
 body.app-mode .stores-chips-row::-webkit-scrollbar{display:none}
-body.app-mode .stores-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-body.app-mode .store-card{display:flex;flex-direction:column;padding:8px 8px 11px;border-radius:14px;gap:0;max-width:none}
+body.app-mode .stores-grid{grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:10px}
+/* v5.35: a lone store fills the row instead of leaving half the screen empty */
+body.app-mode .stores-grid:has(> .store-card:only-child)> .store-card{grid-column:1/-1}
+body.app-mode .stores-grid:has(> .store-card:only-child) .store-cover{height:96px}
+body.app-mode .stores-grid:has(> .store-card:only-child) .store-logo{width:58px;height:58px;margin-top:-6px}
+body.app-mode .stores-grid:has(> .store-card:only-child) .store-meta>strong{font-size:14.5px}
+body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts{max-width:420px;margin-inline:auto}
+body.app-mode .store-card{display:flex;flex-direction:column;align-items:stretch;padding:8px 8px 11px;border-radius:14px;gap:0;max-width:none}
 body.app-mode .store-cover{display:block;width:100%;align-self:stretch;height:78px;border-radius:10px;background:linear-gradient(135deg,#ffe9d9,#fff6ef);position:relative;overflow:hidden;margin-bottom:-24px}
 body.app-mode .store-cover-mark{position:absolute;inset:0;display:grid;place-items:center;font-size:42px;font-weight:800;color:#f4a27245;letter-spacing:-.02em}
 body.app-mode .store-logo{width:52px;height:52px;margin:0 auto;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px #27323a14;position:relative;z-index:1}
@@ -1087,3 +1093,33 @@ body.app-mode #app-footer .footer-bottom{border-top:1px solid #e7eaee;padding:10
   .stores-chip b{background:#ffffff1f;color:#cfdae4}
   .stores-chip[aria-pressed="true"] b{background:#ffffff2e;color:#fff}
 }
+
+/* v5.35: directory -> store transition, app-style. Press feedback on the card, a branded
+   opening screen instead of a white flash, and a soft entry animation on the store page. */
+.store-card{-webkit-tap-highlight-color:transparent}
+.store-card:active{transform:scale(.985)}
+#se-open{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#f4f6f8;opacity:0;pointer-events:none;transition:opacity .18s ease}
+#se-open.on{opacity:1;pointer-events:auto}
+#se-open .seo-in{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:24px}
+#se-open .seo-logo{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#fff;border:1px solid #eceef1;font-weight:800;font-size:26px;color:#f47b37;box-shadow:0 12px 28px #252e391a}
+#se-open .seo-logo img{width:100%;height:100%;object-fit:cover}
+#se-open .seo-name{font-size:15px;font-weight:800;color:#232d38}
+#se-open .seo-hint{font-size:12px;font-weight:700;color:#6b7885}
+#se-open .seo-spin{width:22px;height:22px;border-radius:50%;border:2.5px solid #ffd9c2;border-top-color:#f4642b;animation:seo-spin .7s linear infinite}
+@keyframes seo-spin{to{transform:rotate(360deg)}}
+body.store-mode #store-profile{animation:sp-in .26s ease-out both}
+@keyframes sp-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-color-scheme:dark){
+  #se-open{background:#0f1720}
+  #se-open .seo-logo{background:#16202b;border-color:#2a3644;color:#ffb88f;box-shadow:0 12px 28px #00000055}
+  #se-open .seo-name{color:#eef3f8}
+  #se-open .seo-hint{color:#93a1ad}
+  #se-open .seo-spin{border-color:#3a2a1f;border-top-color:#ffa46b}
+}
+@media(prefers-reduced-motion:reduce){#se-open{transition:none}#se-open .seo-spin{animation:none}body.store-mode #store-profile{animation:none}}
+/* v5.35: no half-empty grid rows — a lone trailing card takes the full row on phones. */
+@media(max-width:850px){
+  body.app-mode .stores-grid > .store-card:last-child:nth-child(odd){grid-column:1/-1}
+  body.app-mode .stores-grid > .store-card:last-child:nth-child(odd) .store-cover{height:88px}
+}
+body.app-mode .stores-grid:has(> .store-card:only-child) .store-new{align-self:center}
