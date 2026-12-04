@@ -351,3 +351,76 @@ function makeClickable(card) {
   if ("IntersectionObserver" in window) { new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { start(); o.disconnect(); } }, { rootMargin: "300px" }).observe(grid); } else start();
   document.querySelectorAll('a[href="#stores"]').forEach(function (a) { a.addEventListener("click", start); });
 })();
+
+/* v5.35: app-style transition between the directory and a store page.
+   Tapping a card shows the store's own logo and name straight away instead of a white
+   reload flash, and coming back restores the filters and scroll position you left. */
+(function () {
+  "use strict";
+  var KEY = "se:dir-state";
+  function read() { try { return JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+  function save(o) { try { sessionStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function val(id) { var n = document.getElementById(id); return n ? n.value : ""; }
+  var isStorePage = /[?&]store=/.test(location.search);
+  var grid = document.getElementById("stores-grid");
+
+  if (grid && !isStorePage) {
+    var overlay = null;
+    function build() {
+      overlay = document.createElement("div");
+      overlay.id = "se-open"; overlay.setAttribute("aria-hidden", "true");
+      var box = document.createElement("div"); box.className = "seo-in";
+      var logo = document.createElement("span"); logo.className = "seo-logo";
+      var name = document.createElement("span"); name.className = "seo-name";
+      var spin = document.createElement("span"); spin.className = "seo-spin";
+      var hint = document.createElement("span"); hint.className = "seo-hint"; hint.textContent = "بيفتح المتجر…";
+      box.append(logo, name, spin, hint); overlay.append(box); document.body.append(overlay);
+      overlay._logo = logo; overlay._name = name;
+      return overlay;
+    }
+    function open(cardEl) {
+      if (!overlay) build();
+      var nm = cardEl.querySelector(".store-meta > strong");
+      overlay._name.textContent = nm ? nm.textContent : "المتجر";
+      overlay._logo.textContent = "";
+      var img = cardEl.querySelector(".store-logo img");
+      if (img) { var c = document.createElement("img"); c.src = img.src; c.alt = ""; overlay._logo.append(c); }
+      else { var lg = cardEl.querySelector(".store-logo"); overlay._logo.textContent = lg ? (lg.textContent || "•") : "•"; }
+      requestAnimationFrame(function () { overlay.classList.add("on"); });
+    }
+    grid.addEventListener("click", function (ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest("a.store-card") : null;
+      if (!a) return;
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
+      save({ y: Math.round(window.scrollY || 0), q: val("stores-search"), cat: val("stores-cat"), sort: val("stores-sort"), area: val("stores-area"), t: Date.now() });
+      open(a);
+    }, true);
+  }
+
+  if (isStorePage) {
+    var back = document.querySelector(".sp-back");
+    if (back) back.addEventListener("click", function (ev) {
+      if (!document.referrer || document.referrer.indexOf(location.origin) !== 0 || /[?&]store=/.test(document.referrer)) return;
+      ev.preventDefault(); history.back();
+    });
+    window.addEventListener("pageshow", function () {
+      var o = document.getElementById("se-open"); if (o) o.classList.remove("on");
+    });
+    return;
+  }
+
+  var st = read();
+  if (grid && st && Date.now() - (st.t || 0) < 300000) {
+    window.addEventListener("load", function () {
+      var s = document.getElementById("stores-search"), c = document.getElementById("stores-cat");
+      var so = document.getElementById("stores-sort"), ar = document.getElementById("stores-area");
+      var changed = false;
+      if (s && !s.value && st.q) { s.value = st.q; changed = true; }
+      if (c && !c.value && st.cat) { c.value = st.cat; changed = true; }
+      if (so && !so.value && st.sort) { so.value = st.sort; changed = true; }
+      if (ar && !ar.value && st.area) { ar.value = st.area; changed = true; }
+      if (changed) { if (s) s.dispatchEvent(new Event("input")); if (c) c.dispatchEvent(new Event("change")); }
+      if (st.y) setTimeout(function () { window.scrollTo(0, st.y); }, 350);
+    });
+  }
+})();
