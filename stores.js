@@ -44,7 +44,7 @@
         var arr = [];
         if (data && typeof data === "object") Object.keys(data).forEach(function (pk) {
           var v = data[pk]; if (!v || typeof v !== "object" || v.visible === false) return;
-          var imgs = Array.isArray(v.images) ? v.images.filter(function (x) { return typeof x === "string" && imgOk.test(x); }) : [];
+          var imgs = Array.isArray(v.images) ? v.images.filter(function (x) { return typeof x === "string" && (imgOk.test(x) || isMediaPath(x)); }) : [];
           var full = Number(v.price || 0), sale = Number(v.discountPrice || 0);
           arr.push({ key: pk, code: str(v.code, 40), name: str(v.name, 90), cat: str(v.categoryName, 40), tag: priceTag(v), img: imgs[0] || "", full: full, sale: sale > 0 ? sale : 0, off: full > 0 && sale > 0 && sale < full ? Math.round((1 - sale / full) * 100) : 0 });
         });
@@ -84,7 +84,7 @@
         var a = el("a", "stores-psearch-prod");
         a.href = "?store=" + encodeURIComponent(r.s.key) + "&p=" + encodeURIComponent(p.key || p.code);
         var thumb = el("span", "psr-thumb");
-        if (p.img) { var im = document.createElement("img"); im.src = p.img; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; thumb.append(im); }
+        if (p.img) { var im = document.createElement("img"); im.src = mediaSrc(p.img); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; thumb.append(im); }
         else thumb.textContent = (p.name || "?").trim().charAt(0);
         var body = el("span", "psr-body");
         body.append(el("span", "psr-name", p.name || p.code));
@@ -127,6 +127,28 @@
   }
   function arCount(n) { if (n === 1) return "متجر واحد"; if (n === 2) return "متجران"; if (n >= 3 && n <= 10) return n + " متاجر"; return n + " متجرًا"; }
   var safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/, imgOk = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
+  /* Same media contract as storefront.js: a picture extracted to media/<hash>.<ext> is preferred,
+     the inline base64 stays as the fallback so an untouched store renders as it always did. */
+  var MEDIA = {}, mediaPending = null;
+  function isMediaPath(v) { return typeof v === "string" && /^media\/[a-z0-9]{8,64}\.(?:jpe?g|png|webp)$/i.test(v); }
+  function mediaKeyOf(v) { var c = v.indexOf(","); return v.length + ":" + v.slice(c + 1, c + 41); }
+  function mediaSrc(v) {
+    if (typeof v !== "string" || !v) return "";
+    if (isMediaPath(v)) return v;
+    if (!imgOk.test(v)) return "";
+    return MEDIA[mediaKeyOf(v)] || v;
+  }
+  function loadMedia() {
+    if (mediaPending) return mediaPending;
+    mediaPending = fetch("media/manifest.json", { headers: { Accept: "application/json" } }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (d) {
+      var map = (d && d.images) || {};
+      Object.keys(map).forEach(function (k) { var p = typeof map[k] === "string" ? map[k] : map[k] && map[k].path; if (isMediaPath(p)) MEDIA[k] = p; });
+      return MEDIA;
+    }).catch(function () { return MEDIA; });
+    return mediaPending;
+  }
   var PAGE = 24, items = [], lastKey = null, done = false, loading = false, started = false, failed = false;
   var WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6Z"></path><path d="M9 8.5c.6 2.6 2 4 4.5 4.8l1-1.2 2 .9c-.2 1.3-1.3 2.1-2.5 2-3.8-.4-6.6-3.1-7.2-6.8-.2-1.2.7-2.4 2-2.5l.8 2z"></path></svg>';
   var SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 4m-4-4-4 4m4-4v11"></path><path d="M5 12v7h14v-7"></path></svg>';
@@ -170,6 +192,7 @@
     var v = String(value || "").trim();
     if (!v) return false;
     if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(v)) return true;
+    if (isMediaPath(v)) return true;
     try { var u = new URL(v, location.href); return u.protocol === "https:"; } catch (e) { return false; }
   }
   function card(s) {
@@ -177,7 +200,7 @@
     var cover = el("div", "store-cover"); cover.setAttribute("aria-hidden", "true");
     cover.append(el("span", "store-cover-mark", (s.name || "?").trim().charAt(0)));
     var logo = el("span", "store-logo");
-    if (safeLogo(s.logo)) { var i = document.createElement("img"); i.src = s.logo; i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
+    if (safeLogo(s.logo)) { var i = document.createElement("img"); i.src = mediaSrc(s.logo); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
     var meta = el("div", "store-meta");
     meta.append(el("strong", "", s.name));
     var ut = Date.parse(s.updated); if (ut && Date.now() - ut < 7 * 864e5) meta.append(el("span", "store-new", "جديد"));
@@ -308,7 +331,7 @@ function makeClickable(card) {
     renderPSearch();
   }
   function enrich(k, v) {
-    var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && imgOk.test(v.logo) ? v.logo : "", updated: str(v.updatedAtUtc, 40), cats: [], count: null, address: "", phone: "" };
+    var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && (imgOk.test(v.logo) || isMediaPath(v.logo)) ? v.logo : "", updated: str(v.updatedAtUtc, 40), cats: [], count: null, address: "", phone: "" };
     var root = "storefrontPublic/" + encodeURIComponent(k);
     return Promise.all([safe(root + "/categories.json"), safe(root + "/products.json?shallow=true"), safe(root + "/settings/address.json"), safe(root + "/settings/phoneNumber.json")]).then(function (r) {
       if (r[0] && typeof r[0] === "object") { var seen = {}; Object.keys(r[0]).forEach(function (ck) { var n = r[0][ck] && str(r[0][ck].name, 40); if (n && !seen[n]) { seen[n] = 1; o.cats.push(n); } }); }
@@ -342,7 +365,7 @@ function makeClickable(card) {
   }
   window.addEventListener("hashchange", syncAppMode);
   syncAppMode();
-  function start() { if (!started) { started = true; load(); } }
+  function start() { if (!started) { started = true; load(); loadMedia().then(function () { if (items.length) render(); }); } }
   search.addEventListener("input", render); catSel.addEventListener("change", render); sortSel.addEventListener("change", render);
   if (areaSel) areaSel.addEventListener("change", render);
   reset.addEventListener("click", function () { search.value = ""; catSel.value = ""; if (areaSel) areaSel.value = ""; render(); });
