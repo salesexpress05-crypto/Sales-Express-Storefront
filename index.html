@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/"><meta property="og:title" content="Sales Express"><meta property="og:description" content="نظام إدارة مبيعات ومخزون وفواتير متكامل."><meta property="og:image" content="https://se-push.salesexpress05.workers.dev/assets/sales-express.png"><meta property="og:type" content="website"><meta property="og:url" content="https://salesexpress05-crypto.github.io/Sales-Express-Storefront/"><meta property="og:locale" content="ar_AR"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Sales Express"><meta name="twitter:description" content="نظام إدارة مبيعات ومخزون وفواتير متكامل."><meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Sales Express | إدارة مبيعاتك بسهولة</title>
   <meta name="color-scheme" content="light dark"><style>@media (prefers-color-scheme:dark){html,body{background:#0b1118;color:#e8edf4}}</style>
-  <link rel="preconnect" href="https://sales-express-be15c-default-rtdb.firebaseio.com" crossorigin><link rel="dns-prefetch" href="https://sales-express-be15c-default-rtdb.firebaseio.com"><link rel="icon" href="assets/sales-express.ico"><link rel="apple-touch-icon" href="https://se-push.salesexpress05.workers.dev/assets/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Sales Express"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=20261204ce"><link rel="stylesheet" href="home.css?v=20261204h"><style>
+  <link rel="preconnect" href="https://sales-express-be15c-default-rtdb.firebaseio.com" crossorigin><link rel="dns-prefetch" href="https://sales-express-be15c-default-rtdb.firebaseio.com"><link rel="icon" href="assets/sales-express.ico"><link rel="apple-touch-icon" href="https://se-push.salesexpress05.workers.dev/assets/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Sales Express"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css?v=20261204cf"><link rel="stylesheet" href="home.css?v=20261204i"><style>
     .footer-inner{justify-content:flex-start}.cart-drawer[aria-hidden="true"]{visibility:hidden;pointer-events:none}.cart-drawer.open{visibility:visible}
     .store-mode .store-hero{min-height:230px;padding:27px 36px;background-image:linear-gradient(125deg,#17232d 0%,#263d4c 54%,#ba5527 160%);background-size:cover;background-position:center}.store-mode .store-hero-art{display:none}
     @media(max-width:620px){.store-mode .store-hero{min-height:210px;margin-top:12px;margin-bottom:18px;padding:21px 18px;background-position:center}.store-mode .store-hero h1{font-size:26px;margin:9px 0}.store-mode .store-hero p{font-size:10px;line-height:1.7;max-width:245px}.store-mode .store-hero .primary-link{min-height:36px;font-size:10px}.store-mode .store-promise{margin-top:9px}.footer-inner{justify-content:center;text-align:center}.footer-brand{text-align:right}}
@@ -446,28 +446,46 @@ setTimeout(function(){els.forEach(function(el){el.classList.add("rv-in")})},6000
 (function(){
   function ready(fn){if(document.readyState!=="loading"){fn()}else{document.addEventListener("DOMContentLoaded",fn)}}
   ready(function(){
+  // The label must describe the file that is actually served: take the version from the
+  // installer's own file name (…-1.6.3.0.exe) and the size from the manifest, so a new build
+  // replaces the label with itself and the two can never drift apart.
+  function installerInfo(m) {
+    if (!m) return { v: "", mb: "" };
+    var file = typeof m.url === "string" ? m.url.split("?")[0].split("/").pop() : "";
+    var match = file.match(/\d+(?:\.\d+){1,3}/);
+    var v = match ? match[0] : (typeof m.version === "string" ? m.version.trim().slice(0, 20) : "");
+    var mb = (typeof m.size === "number" && m.size > 1000) ? (m.size / 1000000).toFixed(1) : "";
+    return { v: v, mb: mb };
+  }
+  function arDigits(value) {
+    var map = { "0": "\u0660", "1": "\u0661", "2": "\u0662", "3": "\u0663", "4": "\u0664", "5": "\u0665", "6": "\u0666", "7": "\u0667", "8": "\u0668", "9": "\u0669" };
+    return String(value).replace(/[0-9]/g, function (d) { return map[d]; });
+  }
+  function labelFor(info) {
+    var v = info.v ? "الإصدار " + arDigits(info.v) : "";
+    var mb = info.mb ? arDigits(info.mb) + " ميجا" : "";
+    return v + (v && mb ? " · " : "") + mb;
+  }
     var btn=document.getElementById("dl-android");if(!btn)return;
     var manifest="https://se-push.salesexpress05.workers.dev/latest?app=com.salesexpress.cashier";
     fetch(manifest,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("m");return r.json();}).then(function(m){
-      if(!m||typeof m.fileId!=="string"||!/^[A-Za-z0-9_-]{10,}$/.test(m.fileId))return;
+      var info=installerInfo(m);if(!info.v)return;
       btn.classList.remove("is-soon");btn.removeAttribute("aria-disabled");
       btn.href="https://se-push.salesexpress05.workers.dev/download?app=com.salesexpress.cashier";
       var small=btn.querySelector("small");
-      var v=typeof m.version==="string"?m.version.trim().slice(0,20):"";
-      var mb=(typeof m.size==="number"&&m.size>1024)?(m.size/1048576).toFixed(1):"";
-      if(small)small.textContent=(v?"الإصدار "+v:"")+(v&&mb?" · ":"")+(mb?mb+" ميجا":"");
-      var vc=document.getElementById("ver-chip");if(vc&&v){vc.textContent="أحدث إصدار: "+v;vc.hidden=false;}
+      var v=info.v;var mb=info.mb;
+      if(small)small.textContent=labelFor(info);
+      var vc=document.getElementById("ver-chip");if(vc&&v){vc.textContent="أحدث إصدار: "+arDigits(v);vc.hidden=false;}
     }).catch(function(){});
     // Windows build turns itself on the moment a manifest exists for it.
     var wbtn=document.getElementById("dl-windows");if(!wbtn)return;
     var wapp="com.salesexpress.windows";
     fetch("https://se-push.salesexpress05.workers.dev/latest?app="+wapp,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("m");return r.json();}).then(function(m){
-      if(!m||typeof m.fileId!=="string"||!/^[A-Za-z0-9_-]{10,}$/.test(m.fileId))return;
+      var info=installerInfo(m);if(!info.v)return;
       wbtn.classList.remove("is-soon");wbtn.removeAttribute("aria-disabled");
       wbtn.href="https://se-push.salesexpress05.workers.dev/download?app="+wapp;
-      var wsmall=wbtn.querySelector("small");var wv=typeof m.version==="string"?m.version.trim().slice(0,20):"";
-      var wmb=(typeof m.size==="number"&&m.size>1024)?(m.size/1048576).toFixed(1):"";
-      if(wsmall)wsmall.textContent=(wv?"الإصدار "+wv:"")+(wv&&wmb?" · ":"")+(wmb?wmb+" ميجا":"");
+      var wsmall=wbtn.querySelector("small");
+      if(wsmall)wsmall.textContent=labelFor(info);
       var notify=document.getElementById("dl-windows-notify");if(notify)notify.hidden=true;
     }).catch(function(){});
   });
