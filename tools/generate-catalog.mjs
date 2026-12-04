@@ -4,10 +4,14 @@
      node tools/generate-catalog.mjs [outDir]
    Writes stores-index.json plus one catalog-<storeKey>.json per store.
    Reads only public nodes (the same ones the storefront page reads).
-   Images are deliberately NOT embedded: the database stores them inline as base64
-   (one product image is ~260 KB), so each product carries hasImage instead and the app
-   fetches the picture from the same database node when it actually shows it. */
-import { writeFile, mkdir } from "node:fs/promises";
+   Images are NOT embedded in this file. The database stores them inline as base64
+   (one product image is ~260 KB), so a cashier app that read the database node just to
+   show a picture pulled the whole node. tools/extract-images.mjs now writes every picture
+   to media/<hash>.<ext> and lists it in media/manifest.json; when that manifest is present
+   each product carries imageUrl and each store logoUrl pointing straight at the file, and
+   hasImage stays for compatibility. A picture that is not in the manifest leaves imageUrl
+   null, exactly as before. */
+import { writeFile, mkdir, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 
 const DB = "https://sales-express-be15c-default-rtdb.firebaseio.com";
@@ -27,6 +31,22 @@ const num = (value) => {
 };
 const isImage = (value) => typeof value === "string" && /^data:image\//i.test(value);
 const versionOf = (text) => createHash("sha1").update(text).digest("hex").slice(0, 10);
+
+/* media/manifest.json is keyed by the length of the data URI plus its first 40 base64
+   characters. Same rule as mediaKeyOf() in the page, so a picture the page can resolve
+   is the same picture the catalog can resolve. */
+const mediaKeyOf = (value) => { const comma = value.indexOf(","); return `${value.length}:${value.slice(comma + 1, comma + 41)}`; };
+let MEDIA = {};
+try {
+  const manifest = JSON.parse(await readFile("media/manifest.json", "utf8"));
+  MEDIA = manifest && manifest.images ? manifest.images : {};
+} catch { MEDIA = {}; }
+const mediaUrl = (value) => {
+  if (typeof value !== "string" || !/^data:image\//i.test(value)) return null;
+  const entry = MEDIA[mediaKeyOf(value)];
+  const path = entry && (typeof entry === "string" ? entry : entry.path);
+  return path ? `${SITE}${path}` : null;
+};
 
 await mkdir(OUT, { recursive: true });
 const directory = (await get("storefrontDirectory")) || {};
@@ -56,6 +76,7 @@ for (const [storeKey, entry] of Object.entries(directory)) {
         currency: "EGP",
         qty: num(p.qty),
         hasImage: Array.isArray(p.images) && p.images.some(isImage),
+        imageUrl: Array.isArray(p.images) ? p.images.map(mediaUrl).find(Boolean) || null : null,
         updatedAt: p.updatedAtUtc ? String(p.updatedAtUtc) : null
       };
     })
@@ -80,6 +101,7 @@ for (const [storeKey, entry] of Object.entries(directory)) {
     address: entry?.address ? String(entry.address) : null,
     phone: entry?.phone ? String(entry.phone) : null,
     hasLogo: isImage(logo) || /^https:\/\//i.test(String(logo || "")),
+    logoUrl: mediaUrl(logo) || (/^https:\/\//i.test(String(logo || "")) ? String(logo) : null),
     productCount: products.length,
     updatedAt: entry?.updatedAtUtc ? String(entry.updatedAtUtc) : null,
     catalogUrl: `${SITE}catalog/${fileName}?v=${versionOf(text)}`
