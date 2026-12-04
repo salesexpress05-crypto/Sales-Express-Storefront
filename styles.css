@@ -185,6 +185,8 @@ html,body{overflow-x:clip}img,svg,video{max-width:100%}
 .stores-reset{border:0;background:none;color:#d96025;font:inherit;font-weight:800;cursor:pointer;padding:6px 4px}
 .stores-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
 .store-card{flex-direction:row;align-items:flex-start;text-align:start;gap:14px;padding:18px}
+/* cover band + watermark letter are app-mode only; on the marketing page the card is a row and they rendered as a sliver with a stray letter */
+.store-cover{display:none}
 .store-card .store-logo{flex:0 0 64px;width:64px;height:64px}
 .store-meta{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1}
 .store-meta strong{font-size:16px}
