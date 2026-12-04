@@ -3,6 +3,9 @@
    Run from the repository root after any store or product change:
      node tools/generate-catalog.mjs [outDir]
    Writes stores-index.json plus one catalog-<storeKey>.json per store.
+   A store listed in tools/server-owned-stores.json is published by the cashier server, so this
+   script never writes or reads its catalog file; the store stays in stores-index.json with the
+   same catalogUrl (no ?v= hash, productCount null) because the server owns those two facts.
    Reads only public nodes (the same ones the storefront page reads).
    Images are NOT embedded in this file. The database stores them inline as base64
    (one product image is ~260 KB), so a cashier app that read the database node just to
@@ -54,6 +57,22 @@ const mediaUrl = (value) => {
   return path ? `${SITE}${path}` : null;
 };
 
+/* One explicit list decides which stores the server owns; there is no timestamp comparison.
+   A missing file means no store is owned. A file that exists but cannot be read stops the run,
+   because guessing "none" here would let this script overwrite a server-published catalog. */
+let SERVER_OWNED = new Set();
+let ownedText = null;
+try { ownedText = await readFile("tools/server-owned-stores.json", "utf8"); }
+catch (error) { if (error && error.code !== "ENOENT") throw error; }
+if (ownedText !== null) {
+  const owned = JSON.parse(ownedText);
+  if (!owned || !Array.isArray(owned.stores)) throw new Error("tools/server-owned-stores.json: \"stores\" must be an array");
+  for (const key of owned.stores) {
+    if (!/^s_[a-f0-9]{32}$/.test(String(key))) throw new Error(`tools/server-owned-stores.json: bad store key ${key}`);
+  }
+  SERVER_OWNED = new Set(owned.stores.map(String));
+}
+
 await mkdir(OUT, { recursive: true });
 const directory = (await get("storefrontDirectory")) || {};
 const index = { v: 1, generatedAt: now, source: "sales-express-storefront", stores: [] };
@@ -61,6 +80,25 @@ const index = { v: 1, generatedAt: now, source: "sales-express-storefront", stor
 for (const [storeKey, entry] of Object.entries(directory)) {
   if (!/^s_[a-f0-9]{32}$/.test(storeKey)) continue;
   if (!activeStatuses.has(entry?.status)) continue;
+
+  if (SERVER_OWNED.has(storeKey)) {
+    const owner = directory[storeKey] || {};
+    const ownerLogo = owner.logo;
+    index.stores.push({
+      storeKey,
+      name: owner.name ? String(owner.name) : null,
+      address: owner.address ? String(owner.address) : null,
+      phone: owner.phone ? String(owner.phone) : null,
+      hasLogo: isPicture(ownerLogo) || /^https:\/\//i.test(String(ownerLogo || "")),
+      logoUrl: mediaUrl(ownerLogo) || (/^https:\/\//i.test(String(ownerLogo || "")) ? String(ownerLogo) : null),
+      productCount: null,
+      updatedAt: owner.updatedAtUtc ? String(owner.updatedAtUtc) : null,
+      catalogUrl: `${SITE}catalog/catalog-${storeKey}.json`,
+      publishedBy: "server"
+    });
+    console.log(`skipped ${storeKey}: published by the server`);
+    continue;
+  }
 
   let raw = {};
   try { raw = (await get(`storefrontPublic/${storeKey}/products`)) || {}; } catch { raw = {}; }

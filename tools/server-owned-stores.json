@@ -1,0 +1,4 @@
+{
+  "note": "Store keys whose catalog-<storeKey>.json is published by the cashier server from the shop database. tools/generate-catalog.mjs does not write or overwrite those files. Add a key here when the server takes a store over; remove it to hand the store back to the generator. This file is the only place that decides it.",
+  "stores": []
+}
