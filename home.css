@@ -2003,3 +2003,10 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   .store-mode .sp-actions .sp-btn { flex: 1 1 calc(33.333% - 6px); min-height: 44px; padding-inline: 8px; }
   .store-mode .sp-actions .accent { flex-basis: 100%; }
 }
+
+/* Phone: search and sort side by side, so the products reach the first screen. */
+@media (max-width: 620px) {
+  .store-mode .sp-toolbar { flex-direction: row; align-items: center; gap: 8px; }
+  .store-mode .sp-toolbar .sp-search { flex: 1 1 auto; min-width: 0; height: 46px; padding-inline: 14px; }
+  .store-mode .sp-sort { width: auto; flex: 0 0 auto; height: 46px; padding-inline: 12px; font-size: 12px; max-width: 44%; }
+}
