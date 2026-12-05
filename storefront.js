@@ -1040,7 +1040,7 @@ async function loadStore() {
       return;
     }
     $("notice").hidden = false; text($("notice"), `${error.message} قد يحتاج مالك المتجر إلى تفعيل قواعد القراءة العامة لكتالوج العرض فقط.`);
-  } finally { finishInitialLoading(); }
+  } finally { document.body.classList.remove("store-loading"); finishInitialLoading(); }
 }
 
 $("search-input").addEventListener("input", renderProducts);

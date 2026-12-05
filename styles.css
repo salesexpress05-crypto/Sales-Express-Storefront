@@ -1182,3 +1182,13 @@ body.store-mode .product-grid:has(> .product-card:only-child){grid-template-colu
 body.store-mode .sticky-cta,body.store-mode .sticky-cta.show{display:none!important}
 @media(max-width:760px){body.store-mode{padding-bottom:78px}}
 .sticky-cta.away,.sticky-cta.show.away{display:none!important}
+
+/* A shop link must paint as a shop: the marketing view is hidden before first paint, so the store layout does
+   not replace it once Firebase answers. That swap was the full-screen layout shift on every shop link. */
+html.se-store #marketing-view{display:none}
+
+/* While the shop is loading, the storefront view holds the viewport open so the footer is already below the
+   fold. Without it the shop appears at ~4s and pushes the footer down: that was the remaining layout shift. */
+body.store-loading #storefront-view{min-height:calc(100vh - 64px)}
+/* Hidden, not removed: it keeps its space while the shop loads, so the shop appearing cannot move it. */
+body.store-loading #products,body.store-loading .sp-toolbar,body.store-loading .quick-category-nav{visibility:hidden}
