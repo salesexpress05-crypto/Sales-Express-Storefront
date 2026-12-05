@@ -242,9 +242,13 @@ function blockedCard(info, note) {
 async function closedGate(note) {
   const info = await S.closedState();
   if (!info.ok) {
+    /* قراءة فاشلة مش معناها إن المتجر مقفول. الكلام هنا لازم يقول اللي حصل بالظبط: معرفناش نقرا
+       الحالة، فماخدناش الطلب ومفيش فلوس اتخصمت — مش «المتجر مقفول»، عشان العميل مايظنش إن التاجر قفله. */
     $("co-form-card").hidden = true;
-    showState(card("blocked", "مش قادرين نتأكد إن المتجر شايل طلبات",
-      [info.message || "حالة المتجر مش معروفة دلوقتي.", "عشان ماناخدش طلب المتجر مش هيقدر ينفذه، مابنكملش قبل ما نتأكد."],
+    showState(card("blocked", "مش قادرين نقرا حالة المتجر",
+      [note ? `${note}` : "مفيش طلب اتسجل ومفيش أي مبلغ اتخصم.",
+       "حالة المتجر مش معروفة دلوقتي، فمش بناخد طلب قبل ما نتأكد إنه شغال.",
+       "جرّب تاني بعد شوية، ولو المشكلة فضلت كلّم المتجر على رقمه."],
       [{ label: "جرّب تاني", onClick: () => location.reload(), primary: true }, { label: "رجوع للمتجر", href: storeLink() }]));
     return true;
   }
@@ -401,11 +405,13 @@ async function boot() {
   state.lines = readCart().map((line) => ({ ...line, productId: null, name: "", price: null, problem: "pending", candidates: [] }));
   if (!state.lines.length) return showEmptyCart();
   await loadNames();
-  if (!S.SERVER_BASE) { renderLines(); return showNotAvailable(); }
+  /* السلة بتتعرض في كل الحالات، حتى لما الطلب يتوقف: العميل لازم يشوف إيه اللي كان هيطلبه. */
+  renderLines();
+  if (!S.SERVER_BASE) return showNotAvailable();
   if (await closedGate()) return;
   $("co-form-card").hidden = false;
   $("co-form").addEventListener("submit", onSubmit);
-  renderLines(); renderFormState();
+  renderFormState();
   await resolveAll();
 }
 
