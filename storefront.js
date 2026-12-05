@@ -415,8 +415,8 @@ function applyOffers() {
     const key = String(product.key || product.code || "");
     const chosen = [offers[key], byCategory[product.categoryKey], offers._shop].find(offerRuns);
     const price = chosen ? offerPriceFor(product, chosen) : 0;
-    if (price) { product.offerPrice = price; product.offerText = String(chosen.text || "").trim().slice(0, 140); }
-    else { delete product.offerPrice; delete product.offerText; }
+    if (price) { product.offerPrice = price; product.offerText = String(chosen.text || "").trim().slice(0, 140); product.offerEndsAt = String(chosen.endsAt || ""); }
+    else { delete product.offerPrice; delete product.offerText; delete product.offerEndsAt; }
   });
 }
 function productPrice(product) { return Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); }
@@ -883,7 +883,7 @@ function openProductDetails(product, options = {}) {
   const related = state.products
     .filter((item) => item.code !== product.code && item.visible !== false && item.categoryKey === product.categoryKey)
     .slice(0, 6)
-    .map((item) => ({ code: item.code, name: item.name, price: item.price, discountPrice: item.discountPrice, image: imageSource(pickImage(item.images)) }));
+    .map((item) => ({ code: item.code, name: item.name, price: item.price, discountPrice: item.discountPrice, offerPrice: item.offerPrice || 0, offerText: item.offerText || "", image: imageSource(pickImage(item.images)) }));
   const frameLogoSource = imageSource(state.settings.logoBase64);
   const frameImages = (Array.isArray(product.images) ? product.images : []).map(imageSource).filter(Boolean);
   // The detail frame renders its own copy, so it gets the shopper-safe text and never the import metadata.
@@ -895,7 +895,7 @@ function openProductDetails(product, options = {}) {
     "@context": "https://schema.org", "@type": "Product",
     name: String(product.name || ""), sku: String(product.code || ""), description: publicDescription(product.description).slice(0, 500) || undefined,
     category: String(product.categoryName || "") || undefined,
-    offers: { "@type": "Offer", price: String(productPrice(product)), priceCurrency: "EGP", availability: "https://schema.org/InStock", url: productLink(product) }
+    offers: { "@type": "Offer", price: String(Number(product.offerPrice) > 0 ? Number(product.offerPrice) : productPrice(product)), priceCurrency: "EGP", availability: "https://schema.org/InStock", url: productLink(product), priceValidUntil: Number(product.offerPrice) > 0 && product.offerEndsAt ? new Date(product.offerEndsAt).toISOString() : undefined }
   });
   if (!options.keepUrl) setProductParam(product);
 }

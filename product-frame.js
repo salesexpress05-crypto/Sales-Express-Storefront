@@ -125,7 +125,12 @@ function renderProduct(product, storeName, related, closed) {
   const title = element("h1", "detail-title", product.name || "منتج");
   // The product code is the barcode. It stays in the data, the cart and the links, but a shopper has no use for
   // a 13-digit number, so it is not shown.
-  const priceLine = element("div", "detail-price-line"); const price = Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); priceLine.append(element("strong", "detail-price", money(price))); if (Number(product.discountPrice) > 0) priceLine.append(element("del", "detail-old-price", money(product.price)));
+  const priceLine = element("div", "detail-price-line");
+  const basePrice = Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0);
+  const offerPrice = Number(product.offerPrice) > 0 ? Number(product.offerPrice) : 0;
+  priceLine.append(element("strong", "detail-price", money(offerPrice || basePrice)));
+  if ((offerPrice || Number(product.discountPrice) > 0) && basePrice > (offerPrice || basePrice)) priceLine.append(element("del", "detail-old-price", money(basePrice)));
+  if (offerPrice && product.offerText) priceLine.append(element("p", "detail-offer-text", String(product.offerText)));
   const fullDescription = [product.description, product.notes, product.details, product.specifications].map(publicDescription).filter((value, index, all) => value && all.indexOf(value) === index).join("\n\n");
   // No description, no block: an empty product reads as a name, a photo and a price, not as a shop with nothing in it.
   const description = fullDescription ? element("p", "detail-description", fullDescription) : null;
@@ -170,8 +175,11 @@ function renderProduct(product, storeName, related, closed) {
       if (item.image) { const img = document.createElement("img"); img.src = item.image; img.alt = ""; img.loading = "lazy"; card.append(img); }
       else { const ph = element("span", "detail-related-ph", (item.name || "?").trim().charAt(0)); card.append(ph); }
       card.append(element("span", "detail-related-name", item.name || ""));
-      const price = Number(item.discountPrice) > 0 ? Number(item.discountPrice) : Number(item.price || 0);
-      card.append(element("span", "detail-related-price", money(price)));
+      const relatedBase = Number(item.discountPrice) > 0 ? Number(item.discountPrice) : Number(item.price || 0);
+      const relatedOffer = Number(item.offerPrice) > 0 ? Number(item.offerPrice) : 0;
+      const relatedLine = element("span", "detail-related-price", money(relatedOffer || relatedBase));
+      if (relatedOffer && relatedBase > relatedOffer) { relatedLine.classList.add("has-offer"); relatedLine.append(" ", element("del", "detail-related-old", money(relatedBase))); }
+      card.append(relatedLine);
       card.addEventListener("click", () => send("open-product", item.code));
       row.append(card);
     });

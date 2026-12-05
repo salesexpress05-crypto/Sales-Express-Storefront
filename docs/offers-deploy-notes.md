@@ -68,6 +68,20 @@ Check it after every launch, in two minutes:
 An offer with no `endsAt`, or an `endsAt` that is not a date, never runs. That is also deliberate: a
 discount with no end is a mistake waiting to cost the merchant money.
 
+## Before any offer goes live: the order path
+
+The card, the product sheet and the structured data all quote the offer price. The cart and the order do
+not: they still charge the till price, because the server works out its own unit price and knows nothing
+about offers. On a 20.00 product with a 16.00 offer the card says 16.00 and the cart says 20.00 - measured,
+not assumed.
+
+So an offer must not be switched on until one of these is true:
+- the order path honours offers, with the server as the authority (it validates the offer against its own
+  copy of the data rather than trusting a price sent by the browser), or
+- the cashier apps apply the same offer when the customer pays at the counter.
+
+Until then the site shows a price the shop will not take.
+
 ## What this branch does not include
 
 - The control screens in the Windows cashier and the Android cashier. The site can show an offer; nothing
