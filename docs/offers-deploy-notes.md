@@ -16,8 +16,21 @@ storefrontPublic/<store>/offers/_shop              the whole shop
 storefrontPublic/<store>/siteVisibility/<productCode>   { visible: false } hides the product
 ```
 
-An offer carries `price` (or `percent`), `startsAt`, `endsAt` and optional `text`. The deepest running
-offer wins: product, then category, then shop.
+An offer is a small object:
+
+```json
+{ "kind": "amount" | "percent", "value": 16, "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2026-12-08T00:00:00Z", "text": "عرض الأسبوع" }
+```
+
+- `kind: "amount"` makes `value` the new price in pounds; `kind: "percent"` takes `value` percent off.
+  A percentage is capped at 90 so a typo cannot empty the shop.
+- `endsAt` is required and must be a date. `startsAt` is optional; without it the offer runs immediately.
+- `text` is optional, shown under the price, trimmed at 140 characters.
+- An offer is ignored unless the resulting price is above zero and strictly below the till price, so a
+  mistyped offer can never raise a price or invent a discount.
+
+The deepest running offer wins and only one applies: the product's own offer, then its category's, then
+the shop's.
 
 ## How the page reads it
 
