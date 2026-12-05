@@ -430,7 +430,41 @@ function setBrand() {
   // a hairline. A wide logo gets a wide tile, and the banner's own wordmark replaces the text name
   // instead of being repeated next to it.
   headerLogo.classList.remove("is-wide");
+  // A merchant's logo file often carries a lot of empty canvas: artwork parked in one corner of a wide
+  // white image makes the header look like a blank box. Trim to the artwork itself, but only when the
+  // artwork is clearly smaller than its canvas, and never touch the file.
+  const trimLogo = () => {
+    try {
+      const w = headerLogo.naturalWidth, h = headerLogo.naturalHeight;
+      if (!w || !h || headerLogo.dataset.trimmed === "1") return;
+      const scale = Math.min(1, 260 / Math.max(w, h));
+      const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+      const probe = document.createElement("canvas"); probe.width = cw; probe.height = ch;
+      const ctx = probe.getContext("2d"); ctx.drawImage(headerLogo, 0, 0, cw, ch);
+      const data = ctx.getImageData(0, 0, cw, ch).data;
+      let x0 = cw, x1 = -1, y0 = ch, y1 = -1;
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+        const i = (y * cw + x) * 4;
+        if (data[i + 3] < 8) continue;
+        const lum = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
+        if (lum > 245) continue;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      if (x1 < 0 || y1 < 0) return;
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      if (bw > cw * 0.85 && bh > ch * 0.85) return;
+      const pad = Math.round(Math.max(bw, bh) * 0.05);
+      const sx = Math.max(0, x0 - pad), sy = Math.max(0, y0 - pad);
+      const sw = Math.min(cw - sx, bw + pad * 2), sh = Math.min(ch - sy, bh + pad * 2);
+      const out = document.createElement("canvas");
+      out.width = Math.max(1, Math.round(sw / scale)); out.height = Math.max(1, Math.round(sh / scale));
+      out.getContext("2d").drawImage(headerLogo, sx / scale, sy / scale, sw / scale, sh / scale, 0, 0, out.width, out.height);
+      headerLogo.dataset.trimmed = "1";
+      headerLogo.src = out.toDataURL("image/png");
+    } catch (e) { /* a logo we cannot read stays exactly as uploaded */ }
+  };
   const markWideLogo = () => {
+    trimLogo();
     const w = headerLogo.naturalWidth, h = headerLogo.naturalHeight;
     const ratio = h ? w / h : 1;
     const wide = ratio >= 3;
