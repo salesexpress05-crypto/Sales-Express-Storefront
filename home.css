@@ -2093,4 +2093,4 @@ body.app-mode .stores-grid .store-card {
 .store-mode .sp-logo { position: relative; overflow: hidden; background: #eef2f8; }
 .store-mode .sp-logo::before { content: ""; position: absolute; inset: -10px; background: var(--sp-logo-url, none) center / cover no-repeat; filter: blur(9px) saturate(1.1); }
 .store-mode .sp-logo img { position: relative; z-index: 1; object-fit: contain; }
-body.store-mode #header-logo { object-fit: contain !important; background: #eef2f8; padding: 3px; box-sizing: border-box; }
+body.store-mode #header-logo { object-fit: contain !important; background: var(--sp-logo-url, #eef2f8) center / cover no-repeat; padding: 2px; box-sizing: border-box; }

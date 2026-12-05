@@ -418,7 +418,7 @@ function setBrand() {
   $("header-brand").href = "#products";
   $("header-brand").setAttribute("aria-label", `الانتقال إلى منتجات ${name}`);
   const headerLogo = $("header-logo"); headerLogo.hidden = !hasLogo;
-  if (hasLogo) { headerLogo.src = logoSource; headerLogo.alt = `شعار ${name}`; }
+  if (hasLogo) { headerLogo.src = logoSource; headerLogo.alt = `شعار ${name}`; headerLogo.style.setProperty("--sp-logo-url", "url(" + JSON.stringify(logoSource) + ")"); }
   const headerName = $("header-brand-name"); headerName.className = "store-brand-name"; text(headerName, name);
   text($("header-brand-subtitle"), "التسوق الإلكتروني");
   text($("store-hero-kicker"), `أهلًا بك في ${name}`); document.title = `${name} | المتجر الإلكتروني`;
