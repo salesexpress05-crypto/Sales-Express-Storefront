@@ -1064,7 +1064,7 @@ async function loadStore() {
     // A store that has products must never tell a customer it does not exist. If its settings node is empty,
     // take the name and logo from its directory entry; address and phone stay empty and are hidden by the page.
     let directoryEntry = null;
-    if (!settings || !settings.storeName || !settings.logoBase64) { try { directoryEntry = await read(`storefrontDirectory/${storeId}`); } catch (e) { directoryEntry = null; } }
+    if (!settings || !settings.storeName || !settings.logoBase64) { directoryEntry = dirEntry && typeof dirEntry === "object" ? dirEntry : null; }
     const effectiveSettings = Object.assign({}, settings || {});
     if (directoryEntry && typeof directoryEntry === "object") {
       if (!effectiveSettings.storeName && typeof directoryEntry.name === "string" && directoryEntry.name.trim()) effectiveSettings.storeName = directoryEntry.name.trim();
