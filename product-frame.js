@@ -103,7 +103,7 @@ function renderProduct(product, storeName, related) {
   const hero = document.createElement("img"); hero.className = "gallery-main-image"; hero.alt = product.name || "صورة المنتج";
   if (images.length) hero.src = images[0]; else { hero.hidden = true; stage.innerHTML = '<div class="frame-image-placeholder"><svg viewBox="0 0 80 80"><rect x="13" y="18" width="54" height="48" rx="8"/><path d="m18 57 17-18 11 11 8-8 13 16M29 31h.01"/></svg></div>'; }
   stage.append(hero);
-  const count = element("span", "gallery-count", `${images.length.toLocaleString("ar-EG")} صورة`); stage.append(count); gallery.append(stage);
+  const count = element("span", "gallery-count", `${images.length.toLocaleString("en-US")} صورة`); stage.append(count); gallery.append(stage);
   // batch 7: the photo is small inside the popup - tapping it shows the full frame
   if (images.length) {
     stage.classList.add("gallery-zoomable");
@@ -126,15 +126,15 @@ function renderProduct(product, storeName, related) {
   const description = fullDescription ? element("p", "detail-description", fullDescription) : null;
   const rule = element("div", "detail-divider");
   const store = element("div", "detail-store-line");
-  if (isPicture(product.storeLogoBase64)) { const mark = document.createElement("img"); mark.className = "detail-store-logo"; mark.alt = `شعار ${storeName || "المتجر"}`; mark.src = product.storeLogoBase64; store.append(mark); }
+  if (isPicture(product.storeLogoBase64)) { const mark = document.createElement("img"); mark.className = "detail-store-logo"; mark.alt = `شعار ${storeName || "المتجر"}`; mark.src = product.storeLogoBase64; mark.addEventListener("error", () => mark.remove()); store.append(mark); }
   else { const mark = element("span", "detail-store-fallback", "م"); mark.setAttribute("aria-hidden", "true"); store.append(mark); }
   store.append(element("span", "", `يباع لدى ${storeName || "المتجر"}`));
   let quantity = 1;
   const stepper = element("div", "detail-stepper");
   const minus = element("button", "detail-step", "−"); minus.type = "button"; minus.setAttribute("aria-label", "تقليل الكمية");
-  const qtyLabel = element("span", "detail-count", "١");
+  const qtyLabel = element("span", "detail-count", "1");
   const plus = element("button", "detail-step", "+"); plus.type = "button"; plus.setAttribute("aria-label", "زيادة الكمية");
-  const paintQty = () => { qtyLabel.textContent = quantity.toLocaleString("ar-EG"); minus.disabled = quantity <= 1; plus.disabled = quantity >= 99; };
+  const paintQty = () => { qtyLabel.textContent = quantity.toLocaleString("en-US"); minus.disabled = quantity <= 1; plus.disabled = quantity >= 99; };
   minus.addEventListener("click", () => { quantity = Math.max(1, quantity - 1); paintQty(); });
   plus.addEventListener("click", () => { quantity = Math.min(99, quantity + 1); paintQty(); });
   paintQty(); stepper.append(element("small", "", "الكمية"), minus, qtyLabel, plus);

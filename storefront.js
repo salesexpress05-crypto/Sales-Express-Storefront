@@ -117,7 +117,7 @@ function reorderOrder(order) {
     state.cart.set(product.code, { product, quantity }); added += 1;
   }
   renderCart();
-  if (added) { toast(`تمت إضافة ${added.toLocaleString("ar-EG")} صنف من الطلب إلى السلة`); openCart(); }
+  if (added) { toast(`تمت إضافة ${added.toLocaleString("en-US")} صنف من الطلب إلى السلة`); openCart(); }
   else toast("المنتجات في الطلب ده مش متاحة حاليًا");
 }
 function renderOrderHistory() {
@@ -133,7 +133,7 @@ function renderOrderHistory() {
     status.textContent = order.status === "Cancelled" ? "تم الإلغاء" : order.status === "Confirmed" ? "تم تأكيد طلبك" : order.status === "Delivered" ? "تم تنفيذ الطلب" : "قيد المراجعة";
     head.append(heading, status); details.append(head);
     const meta = document.createElement("p"); meta.className = "history-meta";
-    meta.textContent = `${new Date(order.createdAtUtc).toLocaleString("ar-EG")} · ${order.itemCount} صنف · ${money(order.total)}`;
+    meta.textContent = `${new Date(order.createdAtUtc).toLocaleString("ar-EG-u-nu-latn")} · ${order.itemCount} صنف · ${money(order.total)}`;
     details.append(meta);
     const items = Array.isArray(order.items) ? order.items : [];
     if (items.length) {
@@ -144,7 +144,7 @@ function renderOrderHistory() {
         if (src) { const img = document.createElement("img"); img.className = "history-thumb"; img.alt = item.name || ""; img.src = src; strip.append(img); }
         else { const ph = document.createElement("span"); ph.className = "history-thumb is-empty"; ph.setAttribute("aria-hidden", "true"); ph.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M4 17l5-5 4 4 3-2 4 4"></path></svg>'; strip.append(ph); }
       });
-      if (items.length > 4) { const more = document.createElement("span"); more.className = "history-thumb is-more"; more.textContent = "+" + (items.length - 4).toLocaleString("ar-EG"); strip.append(more); }
+      if (items.length > 4) { const more = document.createElement("span"); more.className = "history-thumb is-more"; more.textContent = "+" + (items.length - 4).toLocaleString("en-US"); strip.append(more); }
       details.append(strip);
     }
     if (order.status === "Cancelled" && order.storeNote) { const note = document.createElement("p"); note.className = "history-note"; note.textContent = `سبب الإلغاء: ${order.storeNote}`; details.append(note); }
@@ -189,7 +189,7 @@ function renderReturnsHistory() {
     const card = document.createElement("article"); card.className = "history-card";
     const details = document.createElement("div");
     const heading = document.createElement("strong"); heading.textContent = `إرجاع ${ret.code}`;
-    const meta = document.createElement("p"); meta.textContent = `${new Date(ret.createdUtc).toLocaleString("ar-EG")} · طلب ${String(ret.orderId).slice(-7)}`;
+    const meta = document.createElement("p"); meta.textContent = `${new Date(ret.createdUtc).toLocaleString("ar-EG-u-nu-latn")} · طلب ${String(ret.orderId).slice(-7)}`;
     const status = document.createElement("span");
     const done = ret.status === "Approved" || ret.status === "Received" || ret.status === "Refunded";
     status.className = `history-status ${ret.status === "Rejected" ? "cancelled" : done ? "done" : "pending"}`;
@@ -279,7 +279,7 @@ function openReturns() {
   for (const order of orders) {
     const option = document.createElement("option");
     option.value = order.id;
-    option.textContent = `طلب ${order.id.slice(-7)} — ${new Date(order.createdAtUtc).toLocaleDateString("ar-EG")} — ${money(order.total)}`;
+    option.textContent = `طلب ${order.id.slice(-7)} — ${new Date(order.createdAtUtc).toLocaleDateString("ar-EG-u-nu-latn")} — ${money(order.total)}`;
     select.appendChild(option);
   }
   $("returns-form").hidden = orders.length === 0;
@@ -459,7 +459,7 @@ function renderCategories() {
     nav.append(makeChip(category.key, category.name));
   }
   for (const category of state.categories) quickNav.append(makeChip(category.key, category.name, false, true));
-  text($("category-count"), state.categories.length.toLocaleString("ar-EG"));
+  text($("category-count"), state.categories.length.toLocaleString("en-US"));
   if (filtered.length === 0 && query) { const empty = document.createElement("p"); empty.className = "category-empty"; empty.textContent = "لا يوجد قسم بهذا الاسم"; nav.append(empty); }
 }
 function chooseCategory(key) { state.activeCategory = key; renderCategories(); renderProducts(); $("category-panel").hidden = true; $("categories-open").setAttribute("aria-expanded", "false"); }
@@ -514,7 +514,7 @@ function showProductsPaged(grid, products, keep) {
   more = document.createElement("div"); more.id = "product-more"; more.className = "product-more"; more.hidden = true;
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "product-more-btn";
   more.append(btn); grid.after(more);
-  function label() { btn.textContent = `عرض المزيد (${Math.min(PRODUCT_PAGE, products.length - shown).toLocaleString("ar-EG")} من ${(products.length - shown).toLocaleString("ar-EG")} متبقي)`; }
+  function label() { btn.textContent = `عرض المزيد (${Math.min(PRODUCT_PAGE, products.length - shown).toLocaleString("en-US")} من ${(products.length - shown).toLocaleString("en-US")} متبقي)`; }
   function next() {
     const end = Math.min(products.length, shown + PRODUCT_PAGE), frag = document.createDocumentFragment();
     for (; shown < end; shown++) frag.append(makeProductCard(products[shown]));
@@ -724,7 +724,7 @@ function renderCart() {
     const price = document.createElement("div"); price.className = "cart-row-price"; price.textContent = money(productPrice(entry.product));
     const controls = document.createElement("div"); controls.className = "quantity-control";
     const minus = document.createElement("button"); minus.type = "button"; minus.textContent = "−"; minus.setAttribute("aria-label", "تقليل الكمية"); minus.addEventListener("click", () => changeQuantity(code, -1));
-    const quantity = document.createElement("span"); quantity.textContent = entry.quantity.toLocaleString("ar-EG");
+    const quantity = document.createElement("span"); quantity.textContent = entry.quantity.toLocaleString("en-US");
     const plus = document.createElement("button"); plus.type = "button"; plus.textContent = "+"; plus.setAttribute("aria-label", "زيادة الكمية"); plus.addEventListener("click", () => changeQuantity(code, 1)); controls.append(minus, quantity, plus); details.append(name, price, controls);
     const remove = document.createElement("button"); remove.className = "remove-item"; remove.type = "button"; remove.textContent = "×"; remove.setAttribute("aria-label", "إزالة المنتج"); remove.addEventListener("click", () => { state.cart.delete(code); renderCart(); });
     row.append(image, details, remove); host.append(row);
@@ -736,7 +736,7 @@ function renderCart() {
     browse.addEventListener("click", () => { closeCart(); const anchor = $("products"); if (anchor) anchor.scrollIntoView({ behavior: "smooth", block: "start" }); });
     empty.append(line, browse); host.append(empty);
   }
-  text($("cart-count"), count.toLocaleString("ar-EG")); text($("cart-total"), money(total)); text($("checkout-total"), money(total)); $("checkout-open").disabled = count === 0;
+  text($("cart-count"), count.toLocaleString("en-US")); text($("cart-total"), money(total)); text($("checkout-total"), money(total)); $("checkout-open").disabled = count === 0;
   saveCart();
   renderCartBar(count, total);
 }
@@ -753,7 +753,7 @@ function renderCartBar(count, total) {
   }
   bar.replaceChildren();
   const label = document.createElement("span"); label.className = "se-cartbar-label";
-  label.textContent = `${count.toLocaleString("ar-EG")} في السلة`;
+  label.textContent = `${count.toLocaleString("en-US")} في السلة`;
   const amount = document.createElement("strong"); amount.className = "se-cartbar-total"; amount.textContent = money(total);
   const go = document.createElement("span"); go.className = "se-cartbar-go"; go.textContent = "عرض السلة ←";
   bar.append(label, amount, go);
@@ -770,7 +770,7 @@ function renderCheckoutItems() {
     const row = document.createElement("div"); row.className = "co-item";
     const img = document.createElement("img"); img.className = "co-thumb"; img.alt = ""; img.src = imageSource(pickImage(entry.product.images));
     const name = document.createElement("span"); name.className = "co-name"; name.textContent = escapeText(entry.product.name);
-    const qty = document.createElement("b"); qty.className = "co-qty"; qty.textContent = "×" + entry.quantity.toLocaleString("ar-EG");
+    const qty = document.createElement("b"); qty.className = "co-qty"; qty.textContent = "×" + entry.quantity.toLocaleString("en-US");
     const price = document.createElement("span"); price.className = "co-price"; price.textContent = money(productPrice(entry.product) * entry.quantity);
     row.append(img, name, qty, price); host.append(row);
   }
