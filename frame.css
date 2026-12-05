@@ -122,3 +122,7 @@ p,span,small{color:#b7c2cd}
 .zoom-overlay img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;background:#0f151d}
 .zoom-close{position:absolute;top:12px;left:12px;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#24313c;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(15,21,29,.35)}
 @keyframes zoom-fade{from{opacity:0}to{opacity:1}}
+
+/* A phone is narrower than the row of related cards. The row scrolls sideways inside the page instead of
+   widening the whole detail column, which used to push the photo and the buy button off the screen. */
+@media(max-width:650px){.product-detail-content{grid-template-columns:minmax(0,1fr)}.detail-info,.detail-gallery,.detail-related{min-width:0}.detail-related-row{max-width:100%}}

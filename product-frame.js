@@ -121,7 +121,8 @@ function renderProduct(product, storeName, related) {
   const code = element("p", "detail-code", `كود المنتج: ${product.code || "—"}`);
   const priceLine = element("div", "detail-price-line"); const price = Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); priceLine.append(element("strong", "detail-price", money(price))); if (Number(product.discountPrice) > 0) priceLine.append(element("del", "detail-old-price", money(product.price)));
   const fullDescription = [product.description, product.notes, product.details, product.specifications].map(publicDescription).filter((value, index, all) => value && all.indexOf(value) === index).join("\n\n");
-  const description = element("p", "detail-description", fullDescription || "لا يوجد وصف إضافي لهذا المنتج.");
+  // No description, no block: an empty product reads as a name, a photo and a price, not as a shop with nothing in it.
+  const description = fullDescription ? element("p", "detail-description", fullDescription) : null;
   const rule = element("div", "detail-divider");
   const store = element("div", "detail-store-line");
   if (isPicture(product.storeLogoBase64)) { const mark = document.createElement("img"); mark.className = "detail-store-logo"; mark.alt = `شعار ${storeName || "المتجر"}`; mark.src = product.storeLogoBase64; store.append(mark); }
@@ -144,7 +145,7 @@ function renderProduct(product, storeName, related) {
   ask.type = "button";
   ask.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6Z"></path><path d="M9 8.5c.6 2.6 2 4 4.5 4.8l1-1.2 2 .9c-.2 1.3-1.3 2.1-2.5 2-3.8-.4-6.6-3.1-7.2-6.8-.2-1.2.7-2.4 2-2.5l.8 2z"></path></svg><span>اسأل عن المنتج</span>';
   ask.addEventListener("click", () => send("ask-product", product.code));
-  info.append(category, title, code, priceLine, description, rule, store);
+  info.append(category, title, code, priceLine, ...(description ? [description] : []), rule, store);
   const videoUrl = safeVideoUrl(product.videoUrl);
   if (videoUrl) { const videoBlock = element("section", "detail-video-block"); videoBlock.append(element("h2", "", "فيديو المنتج")); const video = document.createElement("video"); video.controls = true; video.playsInline = true; video.preload = "metadata"; video.src = videoUrl; videoBlock.append(video); info.append(videoBlock); }
   info.append(stepper, add, share, ask); content.append(gallery, info);
