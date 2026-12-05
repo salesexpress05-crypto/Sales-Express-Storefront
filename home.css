@@ -2075,6 +2075,18 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   body.app-mode #stores-grid.stores-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1360px; }
 }
 
+/* v5.253: with one store the grid put the only card in the right-hand track and left the rest of the row
+   empty, which on a site that lists exactly one shop reads as a broken page. One card spans the row and
+   is capped and centred; two or more keep the 2- and 3-column grid. */
+@media (min-width: 900px) {
+  .stores-grid:has(> .store-card:only-child) > .store-card,
+  body.app-mode .stores-grid:has(> .store-card:only-child) > .store-card {
+    grid-column: 1 / -1;
+    max-width: 680px;
+    margin-inline: auto;
+  }
+}
+
 /* v5.252: in the #stores view the card's open button had a named grid area the template did not declare, so it landed
    in implicit tracks and squeezed the name column to about 124 px: counts and buttons stacked one per line and a long
    shop name was cut with an ellipsis. Declaring the areas gives the name column the rest of the width and the open

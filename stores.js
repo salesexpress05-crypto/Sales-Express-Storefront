@@ -144,6 +144,18 @@
     recentEl.append(list, clear);
   }
   function arCount(n) { if (n === 1) return "متجر واحد"; if (n === 2) return "متجران"; if (n >= 3 && n <= 10) return n + " متاجر"; return n + " متجرًا"; }
+  // The counted noun follows the last two digits: 3-10 plural, 11-99 accusative singular, everything
+  // else singular, so 1001 منتج and 6 أقسام are both right and 6 قسم never appears.
+  var PRODUCT_WORD = { one: "منتج واحد", two: "منتجان", few: "منتجات", many: "منتجًا", single: "منتج" };
+  var CATEGORY_WORD = { one: "قسم واحد", two: "قسمان", few: "أقسام", many: "قسمًا", single: "قسم" };
+  function countAr(n, w) {
+    var r = Math.abs(Number(n) || 0) % 100;
+    if (n === 1) return w.one;
+    if (n === 2) return w.two;
+    if (r >= 3 && r <= 10) return n + " " + w.few;
+    if (r >= 11 && r <= 99) return n + " " + w.many;
+    return n + " " + w.single;
+  }
   var safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/, imgOk = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/;
   /* Same media contract as storefront.js: a picture extracted to media/<hash>.<ext> is preferred,
      the inline base64 stays as the fallback so an untouched store renders as it always did. */
@@ -227,8 +239,10 @@ function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.cl
     var updated = Date.parse(s.updated);
     if (updated && Date.now() - updated < 7 * 864e5) meta.append(el("span", "store-new", "محدّث"));
     var facts = el("div", "store-facts");
-    if (s.count !== null) facts.append(el("span", "", s.count + " منتج"));
-    if (s.cats.length) facts.append(el("span", "", s.cats.length + " قسم"));
+    // Arabic counts the noun, not just the number: 1 منتج واحد, 2 منتجان, 3-10 منتجات, 11-99 منتجًا,
+    // and 100 / 1001 take the plain singular again. "6 قسم" reads wrong on a merchant's card.
+    if (s.count !== null) facts.append(el("span", "", countAr(s.count, PRODUCT_WORD)));
+    if (s.cats.length) facts.append(el("span", "", countAr(s.cats.length, CATEGORY_WORD)));
     if (facts.childNodes.length) meta.append(facts);
     if (s.cats.length) { var chips = el("div", "store-chips"); s.cats.slice(0, 3).forEach(function (c) { chips.append(el("span", "", c)); }); if (s.cats.length > 3) chips.append(el("span", "more", "+" + (s.cats.length - 3))); meta.append(chips); }
     var p = place(s.address); if (p) meta.append(el("small", "store-place", p));

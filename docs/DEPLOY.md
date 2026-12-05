@@ -44,7 +44,7 @@ GitHub Pages بينشر لوحده في دقيقة–دقيقتين. مافيش 
 | `styles.css` | `?v=20261205o` |
 | `home.css` | `?v=20261205h` |
 | `storefront.js` | `?v=20261205x` |
-| `stores.js` | `?v=20261205j` |
+| `stores.js` | `?v=20261205k` |
 | `checkout.css` | `?v=20261205c` |
 | `checkout.js` | `?v=20261205d` |
 | `order-store.js` | `?v=20261205c` |
