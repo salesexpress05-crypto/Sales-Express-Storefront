@@ -44,3 +44,20 @@ body{margin:0;min-width:320px;background:var(--paper)}
 .co-foot{margin:18px 0 0;font-size:11px;color:var(--muted);text-align:center}
 .co-foot a{color:var(--ink-soft)}
 @media(max-width:520px){.co-main{padding:18px 0 32px}.co-title{font-size:20px}.co-card{padding:15px;border-radius:14px}}
+/* سطور السلة وحالاتها، وشرائح الحالة في صفحة متابعة الطلب. القاعدة العامة .co-lines li بتخلي
+   السطر flex، وده كان بيكسر سطر فيه ملاحظة واختيار، فالسطر هنا بيتكتب كـ block بأولوية أعلى. */
+.co-lines li.co-line{display:block}
+.co-line-problem{border-color:#f3d6c4;background:#fff8f3}
+.co-line-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.co-line-price{font-size:11px;color:var(--muted);margin-top:4px}
+.co-line-note{margin:8px 0 6px;font-size:11.5px;color:#9a5a2f;line-height:1.7}
+.co-select{width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--white);font:inherit;font-size:13px;color:var(--ink)}
+.co-small{width:auto;min-height:36px;font-size:12px;padding:8px 14px}
+.co-message-warn{color:#9a5a2f}
+.co-pill{display:inline-block;font-size:11.5px;font-weight:600;color:#1f6b52;background:#e9f6f0;border:1px solid #c8e8da;border-radius:999px;padding:5px 12px;white-space:nowrap}
+.co-pill-raw{color:#8a5a1f;background:#fdf3e3;border-color:#f0dcbc}
+.co-order-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.co-order-head .co-state-title{margin:0}
+.co-total-line{font-size:13.5px;color:var(--ink)}
+.co-raw-note{color:#8a5a1f}
+.co-inline-form{margin-top:8px}
