@@ -932,7 +932,7 @@ body::after{background:
 /* v5.22: order summary inside the checkout dialog + cart bar never covers a dialog */
 .checkout-items{display:grid;gap:8px;margin:2px 0 6px;padding:11px 12px;border-radius:13px;background:linear-gradient(180deg,#fdf3ec,#fbe9dd);border:1px solid #f2ddcd}
 .co-item{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:9px;align-items:center;font-size:11.5px}
-.co-thumb{width:34px;height:34px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #f4e3d7}
+.co-thumb{width:34px;height:34px;border-radius:9px;object-fit:contain;background:#fff;border:1px solid #f4e3d7}.co-thumb.is-empty{display:block;background:#f7f8f9;border-style:dashed}.order-placed-actions{margin-top:12px}
 .co-name{font-weight:750;color:#28313a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .co-qty{color:#8a949d;font-weight:800}
 .co-price{color:#b34a12;font-weight:800;white-space:nowrap}

@@ -866,7 +866,12 @@ function renderCheckoutItems() {
   for (const [code, entry] of state.cart) {
     count += entry.quantity;
     const row = document.createElement("div"); row.className = "co-item";
-    const img = document.createElement("img"); img.className = "co-thumb"; img.alt = ""; img.src = imageSource(pickImage(entry.product.images));
+    // A product with no photo gets an empty tile, never an img with no src: an empty src makes the
+    // browser draw a broken-image icon in the middle of the customer's order summary.
+    const source = imageSource(pickImage(entry.product.images));
+    let img;
+    if (source) { img = document.createElement("img"); img.className = "co-thumb"; img.alt = ""; img.src = source; }
+    else { img = document.createElement("span"); img.className = "co-thumb is-empty"; img.setAttribute("aria-hidden", "true"); }
     const name = document.createElement("span"); name.className = "co-name"; name.textContent = escapeText(entry.product.name);
     const qty = document.createElement("b"); qty.className = "co-qty"; qty.textContent = "×" + entry.quantity.toLocaleString("en-US");
     const price = document.createElement("span"); price.className = "co-price"; price.textContent = money(productPrice(entry.product) * entry.quantity);
@@ -875,7 +880,23 @@ function renderCheckoutItems() {
   host.hidden = count === 0;
 }
 function openCheckout() { if (orderingBlocked()) { toast(closedSentence()); return; } closeCart(); renderCheckoutItems(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
-function closeCheckout() { $("checkout-overlay").hidden = true; $("checkout-modal").classList.remove("open"); $("checkout-modal").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
+function lockCheckoutAfterOrder() {
+  const form = $("checkout-form"); if (!form) return;
+  for (const node of form.querySelectorAll("label, #submit-order")) node.hidden = true;
+}
+function unlockCheckoutAfterOrder() {
+  const form = $("checkout-form"); if (!form) return;
+  for (const node of form.querySelectorAll("label, #submit-order")) node.hidden = false;
+  const placed = $("order-placed-actions"); if (placed) placed.remove();
+}
+function showOrderPlacedButton() {
+  const modal = $("checkout-modal"); if (!modal || $("order-placed-actions")) return;
+  const box = document.createElement("div"); box.id = "order-placed-actions"; box.className = "order-placed-actions";
+  const go = document.createElement("button"); go.type = "button"; go.className = "primary-button full"; go.textContent = "اعرض طلباتي";
+  go.addEventListener("click", () => { closeCheckout(); const target = $("customer-orders"); if (target) target.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  box.append(go); modal.append(box);
+}
+function closeCheckout() { unlockCheckoutAfterOrder(); $("checkout-overlay").hidden = true; $("checkout-modal").classList.remove("open"); $("checkout-modal").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
 
 // A WhatsApp handoff lets the customer reach the shop with the order details already written.
 function whatsappNumber(raw) {
@@ -922,12 +943,16 @@ async function submitCheckout(event) {
     const result = await createOrder({ customerName: String(form.get("customerName")).trim(), phone: String(form.get("phone")).trim(), address: String(form.get("address")).trim(), notes: String(form.get("notes") || "").trim(), items, status: "New", createdAtUtc, cancelToken });
     const history = readOrderHistory(); history.unshift({ id: result.name, cancelToken, createdAtUtc, itemCount: entries.length, total, status: "New", phone: String(form.get("phone")).trim(), items: entries.map(({ code, quantity }) => ({ code, name: state.cart.get(code).product.name, quantity })) }); saveOrderHistory(history); renderOrderHistory();
     const whatsapp = whatsappOrderLink(result.name, form, entries, total);
-    state.cart.clear(); renderCart(); text($("checkout-total"), money(total)); formElement.reset(); message.className = "form-message success"; text(message, "تم استلام طلبك. يمكنك متابعة الطلب أو إلغاؤه من «طلباتي» ما دام قيد المراجعة.");
+    state.cart.clear(); renderCart(); text($("checkout-total"), money(total)); formElement.reset();
+    // The order is in, so the fields and the send button are retired: a received order must not be
+    // sendable twice, and what is left is the confirmation, its number and the way to «طلباتي».
+    lockCheckoutAfterOrder(); showOrderPlacedButton();
+    message.className = "form-message success";
+    text(message, `تم استلام طلبك رقم ${String(result.name).slice(-7)}. يمكنك متابعة الطلب أو إلغاؤه من «طلباتي» ما دام قيد المراجعة.`);
     // No WhatsApp number means the number the customer typed is the only way the shop can reach
     // them, so say that rather than leaving a confirmation with no channel at all.
     if (whatsapp) message.append(document.createElement("br"), whatsapp);
     else message.append(document.createElement("br"), noPhoneSentence());
-    setTimeout(closeCheckout, 2800);
   } catch (error) { message.className = "form-message error"; text(message, error.message || "تعذر إرسال الطلب. حاول مرة أخرى."); }
   finally { state.busy = false; button.disabled = false; button.textContent = "إرسال الطلب"; }
 }
