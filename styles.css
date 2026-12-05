@@ -276,7 +276,11 @@ body::after{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;
 .sp-banner:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.28))}
 .sp-body{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;padding:0 24px 22px;margin-top:-40px;position:relative}
 .sp-logo{flex:0 0 92px;width:92px;height:92px;border-radius:26px;overflow:hidden;display:grid;place-items:center;background:var(--lg-bg-strong);border:2px solid rgba(255,255,255,.9);box-shadow:0 12px 28px rgba(31,45,61,.20),inset 0 1px 0 #fff;font-size:34px;font-weight:800;color:#d9561e}
-.sp-logo img{width:100%;height:100%;object-fit:cover;display:block}
+/* The tile behind the logo is the same picture, blurred, so a wide banner logo reads as the shop's own colour
+   instead of a dark band on a white square. storefront.js has always set --sp-logo-url for this; nothing used it. */
+.sp-logo{position:relative;isolation:isolate}
+.sp-logo:before{content:"";position:absolute;inset:0;z-index:0;background-image:var(--sp-logo-url,none);background-size:cover;background-position:center;filter:blur(9px) saturate(1.15);transform:scale(1.35);opacity:.9}
+.sp-logo img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;display:block;padding:6px}
 .sp-main{flex:1 1 260px;min-width:0;padding-top:46px}
 .sp-main h1{margin:0;font-size:28px;line-height:1.3;color:#18232d;overflow-wrap:anywhere}
 .sp-main p{margin:4px 0 0;color:#46525d;font-size:14px;font-weight:650}
@@ -1196,3 +1200,7 @@ body.store-loading #products,body.store-loading .sp-toolbar,body.store-loading .
 .partial-notice{margin:0 0 15px;padding:11px 14px;background:#fff8f2;border:1px solid #f6ddcb;border-radius:10px;color:#8a5636;font-size:11px;line-height:1.75}
 .partial-notice[hidden]{display:none}
 @media(max-width:620px){.partial-notice{font-size:10px;padding:10px 12px;margin-bottom:12px}}
+
+/* The sticky bar is 62px tall with 12px under it. Without this the last footer links sit behind it on the
+   marketing page, so the thing a visitor is reading is the one thing they cannot see. */
+body:has(.sticky-cta){padding-bottom:152px}
