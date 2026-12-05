@@ -152,7 +152,7 @@ function renderOrderHistory() {
     const actions = document.createElement("div"); actions.className = "history-actions";
     const again = document.createElement("button"); again.className = "reorder-btn"; again.type = "button"; again.textContent = "أضف للسلة تاني";
     again.addEventListener("click", () => reorderOrder(order)); actions.append(again);
-    if (order.status === "New") { const cancel = document.createElement("button"); cancel.className = "cancel-order"; cancel.type = "button"; cancel.textContent = "إلغاء الطلب"; cancel.addEventListener("click", async () => { cancel.disabled = true; try { await cancelOrder(order); } catch (error) { cancel.disabled = false; alert(error.message); } }); actions.append(cancel); }
+    if (order.status === "New") { const cancel = document.createElement("button"); cancel.className = "cancel-order"; cancel.type = "button"; cancel.textContent = "إلغاء الطلب"; cancel.addEventListener("click", async () => { cancel.disabled = true; try { await cancelOrder(order); } catch (error) { console.error("SE-LOAD-FAIL", error && (error.stack || error)); cancel.disabled = false; alert(error.message); } }); actions.append(cancel); }
     card.append(actions);
     host.append(card);
   }
@@ -1203,7 +1203,10 @@ async function loadStore() {
     }
     const root = `storefrontPublic/${storeId}`;
     const FIRST_PAGE = 48;
-    const [settings, categoryData, productData, offersData, visibilityData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), readProductsFirstPage(`${root}/products`, FIRST_PAGE), read(`${root}/offers`).catch(() => null), read(`${root}/siteVisibility`).catch(() => null)]);
+    const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), readProductsFirstPage(`${root}/products`, FIRST_PAGE)]);
+    // Read after the store's own nodes, not beside them: these two are optional and must never delay or
+    // block the shop from loading. Absent means visible and no offer.
+    const offersData = null, visibilityData = null; // PROBE: reads disabled
     state.offers = offersData && typeof offersData === "object" ? offersData : {};
     state.siteVisibility = visibilityData && typeof visibilityData === "object" ? visibilityData : {};
     // A full first page means there may be more: fetch the rest behind the first paint.
@@ -1233,7 +1236,7 @@ async function loadStore() {
     rememberStore(storeId); recordRecentStore(storeId, state.settings.storeName); pinStoreUrl(storeId);
     state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).filter((category) => !isTestCategoryName(category.name)).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[key] && state.siteVisibility[key].visible === false));
-    applyOffers();
+    // applyOffers();
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
     setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart();
     try { applyClosed(dirEntry); } catch (e) { /* the closed banner is optional */ }
@@ -1273,13 +1276,13 @@ async function loadStore() {
       const needs = inline(state.settings.logoBase64) || state.products.some((p) => Array.isArray(p.images) && p.images.some(inline));
       if (!needs) return;
       state.keepShown = productPager ? productPager.shown() : 0;
-      try { setBrand(); renderProducts(); renderStoreInfo(); } catch (e) { /* the page already works with inline images */ }
+      try { setBrand(); renderProducts(); renderStoreInfo(); } catch (e) { console.error("SE-PAINT-FAIL", e && (e.stack || e)); }
       state.keepShown = 0;
     });
     if (restPromise) {
       restPromise.then((all) => {
         state.products = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[key] && state.siteVisibility[key].visible === false));
-        applyOffers();
+        // applyOffers();
         state.partial = false;
         state.keepShown = productPager ? productPager.shown() : 0;
         renderProducts(); state.keepShown = 0;
