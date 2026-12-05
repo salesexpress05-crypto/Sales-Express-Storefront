@@ -1,0 +1,46 @@
+/* صفحة الدفع: مستقلة عن styles.css لأنها صفحة واحدة بسيطة ومحتاجة تفتح لوحدها على أي نت. */
+:root{--ink:#232d38;--ink-soft:#44515e;--muted:#78838e;--orange:#f47b37;--orange-deep:#d96025;--orange-pale:#fff0e5;--paper:#f7f8fa;--white:#fff;--line:#e9eaec;--green:#4ea989;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;background:var(--paper)}
+[hidden]{display:none!important}
+.co-header{background:var(--white);border-bottom:1px solid var(--line)}
+.co-header-inner{width:min(760px,calc(100% - 32px));margin-inline:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+.co-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.co-logo{width:36px;height:36px;border-radius:10px;object-fit:contain}
+.co-brand strong{display:block;font-size:15px;line-height:1.2}
+.co-brand small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.co-back{font-size:12px;color:var(--ink-soft);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--white)}
+.co-back:hover{border-color:var(--orange);color:var(--orange-deep)}
+.co-main{width:min(760px,calc(100% - 32px));margin-inline:auto;padding:26px 0 40px}
+.co-title{font-size:24px;margin:0 0 6px}
+.co-sub{margin:0 0 18px;font-size:12.5px;color:var(--muted);line-height:1.7}
+.co-card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px #222c3808}
+.co-card-title{font-size:14px;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.co-count{font-size:11px;font-weight:500;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.co-lines{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.co-lines li{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.co-line-name{color:var(--ink);line-height:1.5}
+.co-line-qty{color:var(--ink-soft);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.co-note{margin:10px 0 0;font-size:11.5px;color:var(--muted);line-height:1.7}
+.co-field{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:12px}
+.co-field input,.co-field textarea{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font:inherit;font-size:13px;color:var(--ink);resize:vertical}
+.co-field input:focus,.co-field textarea:focus{outline:none;border-color:var(--orange);background:var(--white);box-shadow:0 0 0 3px #f47b3722}
+.co-optional{font-size:10.5px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-inline-start:4px}
+.co-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--orange);color:#fff;font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;padding:12px 18px}
+.co-primary:hover{background:var(--orange-deep)}
+.co-primary:disabled{opacity:.65;cursor:default}
+.co-ghost{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--white);color:var(--ink-soft);font-size:13px;text-decoration:none;padding:10px 16px}
+.co-message{margin:10px 0 0;font-size:12px;line-height:1.7;min-height:1px}
+.co-message-error{color:#c0392b}
+.co-spinner{width:15px;height:15px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;display:inline-block;animation:co-spin .8s linear infinite}
+@keyframes co-spin{to{transform:rotate(360deg)}}
+.co-state-title{font-size:15px;margin:0 0 10px}
+.co-state-line{font-size:12.5px;line-height:1.8;color:var(--ink-soft);margin:0 0 8px}
+.co-state-line strong{color:var(--ink)}
+.co-state-blocked{border-color:#f3d6c4;background:#fff8f3}
+.co-state-empty,.co-state-blocked .co-state-title{color:var(--ink)}
+.co-actions{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.co-lines-server li{background:var(--white)}
+.co-foot{margin:18px 0 0;font-size:11px;color:var(--muted);text-align:center}
+.co-foot a{color:var(--ink-soft)}
+@media(max-width:520px){.co-main{padding:18px 0 32px}.co-title{font-size:20px}.co-card{padding:15px;border-radius:14px}}
