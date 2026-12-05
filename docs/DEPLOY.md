@@ -41,9 +41,9 @@ GitHub Pages بينشر لوحده في دقيقة–دقيقتين. مافيش 
 
 | الملف | العلامة |
 | --- | --- |
-| `styles.css` | `?v=20261205p` |
+| `styles.css` | `?v=20261206a` |
 | `home.css` | `?v=20261205h` |
-| `storefront.js` | `?v=20261205z` |
+| `storefront.js` | `?v=20261206a` |
 | `stores.js` | `?v=20261205l` |
 | `order-api-config.js` | no marker: read fresh. Empty `SE_ORDER_API_BASE` means the site refuses online orders and the Firebase path stands |
 | `checkout.css` | `?v=20261205c` |

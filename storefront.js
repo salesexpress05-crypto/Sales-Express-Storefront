@@ -1046,7 +1046,12 @@ function renderCheckoutItems() {
     // سعر الوحدة اللي الزبون شايفه دلوقتي هو اللي بيتسجل مع السطر وقت الطلب، مش حساب جديد وقت الإرسال.
     if (Number.isFinite(shownUnit)) entry.shownUnitPrice = shownUnit; else delete entry.shownUnitPrice;
     const price = document.createElement("span"); price.className = "co-price"; price.textContent = money(shownUnit * entry.quantity);
-    row.append(img, name, qty, price); host.append(row);
+    // سعر الوحدة بيتكتب تحت الاسم لما الكمية أكتر من واحد: من غير كده «×2» جنب رقم بيبان إنه الرقم × 2،
+    // والزبون مش هيعرف هو بيدفع كام للواحدة على آخر شاشة قبل ما يبعت.
+    const details = document.createElement("div"); details.className = "co-details";
+    details.append(name);
+    if (entry.quantity > 1 && Number.isFinite(shownUnit)) { const unit = document.createElement("span"); unit.className = "co-unit"; unit.textContent = money(shownUnit) + " للوحدة"; details.append(unit); }
+    row.append(img, details, qty, price); host.append(row);
   }
   host.hidden = count === 0;
 }
