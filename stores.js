@@ -222,14 +222,18 @@ function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.cl
     var meta = el("div", "store-meta");
     meta.append(el("strong", "", s.name));
     if (s.closed) meta.append(el("span", "store-closed-tag", "مقفول مؤقتًا"));
-    var ut = Date.parse(s.updated); if (ut && Date.now() - ut < 7 * 864e5) meta.append(el("span", "store-new", "محدّث"));
+    // The timestamp is parsed once. A directory node written without updatedAtUtc, or with a value that is not a
+    // date, draws no «محدّث» badge and no «آخر تحديث» line - never a badge or a line with nothing in it.
+    var updated = Date.parse(s.updated);
+    if (updated && Date.now() - updated < 7 * 864e5) meta.append(el("span", "store-new", "محدّث"));
     var facts = el("div", "store-facts");
     if (s.count !== null) facts.append(el("span", "", s.count + " منتج"));
     if (s.cats.length) facts.append(el("span", "", s.cats.length + " قسم"));
     if (facts.childNodes.length) meta.append(facts);
     if (s.cats.length) { var chips = el("div", "store-chips"); s.cats.slice(0, 3).forEach(function (c) { chips.append(el("span", "", c)); }); if (s.cats.length > 3) chips.append(el("span", "more", "+" + (s.cats.length - 3))); meta.append(chips); }
     var p = place(s.address); if (p) meta.append(el("small", "store-place", p));
-    if (s.updated) meta.append(el("small", "store-upd", "آخر تحديث " + ago(s.updated)));
+    var updAgo = ago(s.updated);
+    if (updAgo) meta.append(el("small", "store-upd", "آخر تحديث " + updAgo));
     var wa = waNumber(s.phone);
     var acts = null;
     if (wa) {
@@ -270,6 +274,7 @@ function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.cl
     list.sort(function (x, y) {
       if (so === "products") return (y.count || 0) - (x.count || 0) || x.name.localeCompare(y.name, "ar");
       if (so === "name") return x.name.localeCompare(y.name, "ar");
+      // Newest first. A shop with no readable timestamp sorts after every shop that has one, not to a random place.
       return (Date.parse(y.updated) || 0) - (Date.parse(x.updated) || 0) || x.name.localeCompare(y.name, "ar");
     });
     return list;
@@ -358,10 +363,17 @@ function makeClickable(card) {
   // A shop the admin suspended or banned cannot take an order, so it is not listed beside working shops:
   // a card there reads as "open for business". The store page itself still shows the admin state, so a
   // direct link gets the honest answer, and the admin app stays the only place the state is changed.
-  function adminBlocked(entry) {
-    var status = entry && typeof entry === "object" ? String(entry.status || "").toLowerCase() : "";
-    return status === "suspended" || status === "banned";
+  // The status field is written by the admin app only, never by the till and never by a restore. Absent or empty
+  // means the admin never touched the shop, which is an open shop - that is the rule, not a side effect. A value we
+  // do not recognize also counts as open: hiding a shop is an admin act and has to be said, so a typo or a status
+  // from some other part of the system ("pending", "disabled") cannot quietly remove a working shop from here.
+  var ADMIN_STATUS = { active: "open", suspended: "blocked", banned: "blocked" };
+  function adminStatus(entry) {
+    if (!entry || typeof entry !== "object") return "open";
+    var raw = String(entry.status == null ? "" : entry.status).trim().toLowerCase();
+    return raw ? (ADMIN_STATUS[raw] || "open") : "open";
   }
+  function adminBlocked(entry) { return adminStatus(entry) === "blocked"; }
   // A store is whatever exists in Firebase, so the directory entry is only decoration: a name and a logo
   // if someone wrote them, otherwise the store's own settings. No entry means the store still appears.
   function enrich(k, v) {
