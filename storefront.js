@@ -16,7 +16,7 @@ let pendingProductKey = new URLSearchParams(location.search).get("p") || "";
 // New storefront addresses are opaque random keys. The second form only preserves
 // pre-migration merchant links until their owner opens Storefront Settings once.
 const safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/;
-const state = { settings: {}, categories: [], products: [], cart: new Map(), activeCategory: "all", busy: false, framePayload: null, returnPhotos: [], openProduct: null };
+const state = { settings: {}, categories: [], products: [], totalCount: 0, cart: new Map(), activeCategory: "all", busy: false, framePayload: null, returnPhotos: [], openProduct: null };
 let framePayloadRetry = 0;
 let initialLoadingFinished = false;
 const ordersStorageKey = () => `sales-express-orders:${storeId}`;
@@ -60,6 +60,13 @@ async function readProductsFirstPage(path, size) {
   const url = `${dbUrl(path)}?orderBy=%22%24key%22&limitToFirst=${size}`;
   const response = await fetch(url, { headers: { "Accept": "application/json" }, cache: "default" });
   if (!response.ok) throw new Error(`Firebase رفض قراءة بيانات المتجر (${response.status}).`);
+  return response.json();
+}
+/* The shop card shows the shop's real product count while the rest of the catalogue is still coming down.
+   A key-only read is 26 KB for a thousand products; the full catalogue is 419 KB. */
+async function readProductKeys(path) {
+  const response = await fetch(`${dbUrl(path)}?shallow=true`, { headers: { "Accept": "application/json" }, cache: "default" });
+  if (!response.ok) throw new Error(`Firebase رفض قراءة عدد المنتجات (${response.status}).`);
   return response.json();
 }
 async function createOrder(payload) {
@@ -459,6 +466,7 @@ function chooseCategory(key) { state.activeCategory = key; renderCategories(); r
 function renderProducts() {
   const query = $("search-input").value.trim();
   const sortMode = $("sp-sort") ? $("sp-sort").value : "featured";
+  renderPartialNotice(query, sortMode);
   const visibleCategoryIds = new Set(state.categories.map((item) => item.key));
   // A product filed only under a test-named category still belongs to the shop: keep it in the
   // full list instead of hiding it with the category.
@@ -475,6 +483,21 @@ function renderProducts() {
   text($("section-title"), state.activeCategory === "all" ? "منتجات مختارة لك" : state.categories.find((item) => item.key === state.activeCategory)?.name || "منتجات القسم");
   $("empty-state").hidden = products.length > 0;
   showProductsPaged(grid, products, state.keepShown || 0);
+}
+
+/* While the rest of the catalogue is still coming down, a search or a price sort only sees the first page.
+   Say so plainly: a search that quietly misses a product is worse than a slow one. */
+function renderPartialNotice(query, sortMode) {
+  const el = $("partial-notice");
+  if (!el) return;
+  const sorted = sortMode === "priceAsc" || sortMode === "priceDesc";
+  const shown = state.partial && (query || sorted);
+  el.hidden = !shown;
+  if (!shown) { el.textContent = ""; return; }
+  const n = state.products.length.toLocaleString("ar-EG");
+  text(el, query
+    ? `البحث دلوقتي في أول ${n} منتج. باقي منتجات المتجر لسه بتنزل، والنتائج هتكمّل لوحدها أول ما تنزل.`
+    : `الترتيب بالسعر دلوقتي على أول ${n} منتج. باقي منتجات المتجر لسه بتنزل، والترتيب هيصح على الكل أول ما تنزل.`);
 }
 
 // Big stores: draw 48 cards, then 48 more each time the shopper nears the end, instead of every card at once.
@@ -855,7 +878,9 @@ function renderStoreInfo() {
   $("sp-sub").hidden = !cats.length;
   const stats = $("sp-stats"); stats.textContent = "";
   const chip = (t) => { const s = document.createElement("span"); s.textContent = t; stats.append(s); };
-  if (!state.partial) chip(`${state.products.length} منتج`); if (cats.length) chip(`${cats.length} قسم`);
+  if (state.totalCount) chip(`${state.totalCount} منتج`);
+  else if (!state.partial) chip(`${state.products.length} منتج`);
+  if (cats.length) chip(`${cats.length} قسم`);
   const addr = typeof st.address === "string" ? st.address.trim().slice(0, 200) : "";
   if (addr && !/^https?:/i.test(addr)) chip(addr);
   const act = $("sp-actions"); act.textContent = "";
@@ -998,6 +1023,16 @@ async function loadStore() {
       address: typeof state.settings.address === "string" && !/^https?:/i.test(state.settings.address.trim()) ? state.settings.address.trim().slice(0, 200) : undefined
     });
     renderRecent();
+    // The count on the shop card comes from a key-only read, so it is the shop's real number during the load
+    // instead of a blank space, and never a number that is not true.
+    if (state.partial) {
+      readProductKeys(`${root}/products`).then((keys) => {
+        const n = keys && typeof keys === "object" ? Object.keys(keys).length : 0;
+        if (!n) return;
+        state.totalCount = n;
+        try { renderStoreInfo(); } catch (e) { /* the card keeps working without the count */ }
+      }).catch(() => {});
+    }
     const openPending = (final) => {
       if (!pendingProductKey) return;
       const product = state.products.find((item) => item.key === pendingProductKey || item.code === pendingProductKey);

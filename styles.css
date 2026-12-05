@@ -1192,3 +1192,7 @@ html.se-store #marketing-view{display:none}
 body.store-loading #storefront-view{min-height:calc(100vh - 64px)}
 /* Hidden, not removed: it keeps its space while the shop loads, so the shop appearing cannot move it. */
 body.store-loading #products,body.store-loading .sp-toolbar,body.store-loading .quick-category-nav{visibility:hidden}
+/* Search or a price sort while the rest of the catalogue is still loading: say what is being searched, do not hide it. */
+.partial-notice{margin:0 0 15px;padding:11px 14px;background:#fff8f2;border:1px solid #f6ddcb;border-radius:10px;color:#8a5636;font-size:11px;line-height:1.75}
+.partial-notice[hidden]{display:none}
+@media(max-width:620px){.partial-notice{font-size:10px;padding:10px 12px;margin-bottom:12px}}
