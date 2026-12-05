@@ -158,6 +158,8 @@ function showServerReceipt({ order, lines, payload, total }) {
     serverOrder: true
   });
   saveOrderHistory(history); renderOrderHistory();
+  // Empty the cart first: renderCart rewrites the total line, and the receipt has to win.
+  state.cart.clear(); renderCart();
 
   const host = $("checkout-items"); host.replaceChildren();
   for (const line of lines) {
@@ -183,7 +185,6 @@ function showServerReceipt({ order, lines, payload, total }) {
   close.addEventListener("click", () => { resetServerReceipt(); closeCheckout(); });
   receipt.append(close);
   $("checkout-modal").append(receipt);
-  state.cart.clear(); renderCart();
 }
 async function placeServerOrder({ base, entries, form }) {
   const branchCode = serverBranchCode();
