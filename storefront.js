@@ -77,6 +77,148 @@ async function createOrder(payload) {
   if (!response.ok) throw new Error("تعذر إرسال الطلب. تحقق من اتصال الموقع وإعداد قواعد Firebase.");
   return response.json();
 }
+/* ---------- the shop's own server ----------
+   When the store's public settings carry a server address, the order goes to the shop's server
+   and the customer is shown the server's own prices and total. The page posts what was ordered
+   and nothing else - no price, no total - and renders what comes back, so the number on the
+   screen cannot differ from the number the shop recorded. The address lives in the store's
+   settings and never in this file, because a tunnel address changes. */
+function serverBaseUrl() {
+  const raw = state.settings && typeof state.settings.serverBaseUrl === "string" ? state.settings.serverBaseUrl.trim() : "";
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+    return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
+  } catch { return ""; }
+}
+function serverBranchCode() {
+  const raw = state.settings && state.settings.branchCode;
+  return typeof raw === "string" ? raw.trim() : "";
+}
+const serverOfflineSentence = "مش قادرين نوصل لمتجر دلوقتي، فطلبك ما اتبعتش. جرّب تاني بعد شوية.";
+// The site knows barcodes; the server orders by its own numeric product id. The server's public
+// catalogue is the only honest place to make that translation.
+async function serverProductIds(base) {
+  const response = await fetch(`${base}/api/v1/public/catalog`, { headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!response.ok) throw new Error("catalog");
+  const data = await response.json();
+  const ids = new Map();
+  const rows = data && Array.isArray(data.products) ? data.products : [];
+  for (const row of rows) {
+    const product = row && row.product ? row.product : row;
+    const id = Number(product && product.id);
+    const barcode = String((product && (product.barcode || product.sku)) || "").trim();
+    if (Number.isInteger(id) && id > 0 && barcode) ids.set(barcode, id);
+  }
+  return ids;
+}
+async function postServerOrder(base, payload) {
+  const response = await fetch(`${base}/api/v1/public/orders`, {
+    method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify(payload), cache: "no-store"
+  });
+  let data = null;
+  try { data = await response.json(); } catch { data = null; }
+  if (!response.ok) {
+    const said = data && typeof data.error === "string" ? data.error.trim() : "";
+    throw new Error(said || "المتجر رفض الطلب. جرّب تاني أو كلّم المتجر.");
+  }
+  return data;
+}
+function whatsappServerOrderLink(orderNumber, payload, lines, total) {
+  const number = whatsappNumber(state.settings && state.settings.phoneNumber);
+  if (!number || !orderNumber) return null;
+  const storeName = String((state.settings && state.settings.storeName) || "").trim() || "المتجر";
+  const rows = [`طلب جديد من ${storeName}`, `رقم الطلب: ${orderNumber}`];
+  for (const line of lines) rows.push(`• ${line.productName || ""} × ${Number(line.quantity) || 0} — ${money(Number(line.lineTotal) || 0)}`);
+  rows.push(`الإجمالي: ${money(total)} (لا يشمل التوصيل)`, `الاسم: ${payload.customerName}`, `الهاتف: ${payload.phone}`, `العنوان: ${payload.address}`);
+  if (payload.notes) rows.push(`ملاحظات: ${payload.notes}`);
+  const link = document.createElement("a");
+  link.className = "wa-order-link"; link.target = "_blank"; link.rel = "noopener noreferrer";
+  link.href = `https://wa.me/${number}?text=${encodeURIComponent(rows.join("\n"))}`;
+  link.textContent = "أرسل تفاصيل الطلب على واتساب المتجر";
+  return link;
+}
+function resetServerReceipt() {
+  const receipt = $("server-receipt"); if (receipt) receipt.remove();
+  const form = $("checkout-form"); if (form) { form.hidden = false; form.reset(); }
+  const message = $("checkout-message"); if (message) { message.className = "form-message"; text(message, ""); }
+}
+// The receipt is the server's answer rendered as it arrived: per-line prices and the order total.
+function showServerReceipt({ order, lines, payload, total }) {
+  const orderNumber = String(order.orderNumber || order.id || "");
+  const history = readOrderHistory();
+  history.unshift({
+    id: orderNumber || `${Date.now().toString(36)}`,
+    createdAtUtc: order.createdAtUtc || new Date().toISOString(),
+    itemCount: lines.reduce((count, line) => count + (Number(line.quantity) || 0), 0),
+    total, status: order.status || "New", phone: payload.phone,
+    items: lines.map((line) => ({ code: String(line.productCode || ""), name: line.productName || "", quantity: Number(line.quantity) || 0, unitPrice: Number(line.unitPrice) || 0, lineTotal: Number(line.lineTotal) || 0 })),
+    serverOrder: true
+  });
+  saveOrderHistory(history); renderOrderHistory();
+
+  const host = $("checkout-items"); host.replaceChildren();
+  for (const line of lines) {
+    const row = document.createElement("div"); row.className = "co-item";
+    const product = state.products.find((item) => item.code === String(line.productCode || ""));
+    const img = document.createElement("img"); img.className = "co-thumb"; img.alt = "";
+    if (product) img.src = imageSource(pickImage(product.images)); else img.removeAttribute("src");
+    const name = document.createElement("span"); name.className = "co-name"; name.textContent = escapeText(line.productName || "");
+    const qty = document.createElement("b"); qty.className = "co-qty"; qty.textContent = "×" + (Number(line.quantity) || 0).toLocaleString("en-US");
+    const price = document.createElement("span"); price.className = "co-price"; price.textContent = money(Number(line.lineTotal) || 0);
+    row.append(img, name, qty, price); host.append(row);
+  }
+  host.hidden = lines.length === 0;
+  text($("checkout-total"), money(total));
+  const form = $("checkout-form"); if (form) form.hidden = true;
+  const receipt = document.createElement("div"); receipt.id = "server-receipt"; receipt.className = "server-receipt";
+  const done = document.createElement("p"); done.className = "form-message success";
+  done.textContent = `تم استلام طلبك. رقم الطلب ${orderNumber}، والإجمالي ${money(total)} من المتجر. السعر لا يشمل التوصيل، ويتم تحديد رسوم التوصيل عند التواصل معك.`;
+  receipt.append(done);
+  const whatsapp = whatsappServerOrderLink(orderNumber, payload, lines, total);
+  if (whatsapp) receipt.append(whatsapp);
+  const close = document.createElement("button"); close.type = "button"; close.className = "primary-button full"; close.textContent = "تم";
+  close.addEventListener("click", () => { resetServerReceipt(); closeCheckout(); });
+  receipt.append(close);
+  $("checkout-modal").append(receipt);
+  state.cart.clear(); renderCart();
+}
+async function placeServerOrder({ base, entries, form }) {
+  const branchCode = serverBranchCode();
+  if (!branchCode) throw new Error("المتجر مش جاهز لاستقبال الطلبات أونلاين دلوقتي. كلّم المتجر واطلب منه.");
+  let ids;
+  try { ids = await serverProductIds(base); } catch { throw new Error(serverOfflineSentence); }
+  const items = []; const unknown = [];
+  for (const entry of entries) {
+    const id = ids.get(String(entry.code || "").trim());
+    if (id) items.push({ productId: id, quantity: entry.quantity });
+    else unknown.push(state.cart.get(entry.code)?.product?.name || String(entry.code));
+  }
+  if (unknown.length) {
+    const names = unknown.slice(0, 2).map((name) => `«${name}»`).join(" و");
+    const rest = unknown.length > 2 ? " وغيره" : "";
+    throw new Error(`المنتج ${names}${rest} مش متاح للطلب من المتجر دلوقتي، فما اتبعتش الطلب. جرّب تحدّث الصفحة، ولو لسه مش متاح كلّم المتجر.`);
+  }
+  const payload = {
+    branchCode,
+    customerName: String(form.get("customerName") || "").trim(),
+    phone: String(form.get("phone") || "").trim(),
+    address: String(form.get("address") || "").trim(),
+    notes: String(form.get("notes") || "").trim(),
+    items
+  };
+  let answer;
+  try { answer = await postServerOrder(base, payload); }
+  catch (error) { throw error instanceof TypeError ? new Error(serverOfflineSentence) : error; }
+  const order = answer && answer.order;
+  const lines = answer && Array.isArray(answer.items) ? answer.items : [];
+  const total = order ? Number(order.total) : NaN;
+  if (!order || !Number.isFinite(total)) throw new Error("المتجر رد بشكل غير متوقع، فما اتبعتش الطلب. جرّب تاني أو كلّم المتجر.");
+  showServerReceipt({ order, lines, payload, total });
+}
+
 async function refreshOrderStatuses() {
   if (!safeId.test(storeId || "")) return;
   const history = readOrderHistory();
@@ -875,7 +1017,7 @@ function renderCheckoutItems() {
   host.hidden = count === 0;
 }
 function openCheckout() { if (orderingBlocked()) { toast(closedSentence()); return; } closeCart(); renderCheckoutItems(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
-function closeCheckout() { $("checkout-overlay").hidden = true; $("checkout-modal").classList.remove("open"); $("checkout-modal").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
+function closeCheckout() { resetServerReceipt(); $("checkout-overlay").hidden = true; $("checkout-modal").classList.remove("open"); $("checkout-modal").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
 
 // A WhatsApp handoff lets the customer reach the shop with the order details already written.
 function whatsappNumber(raw) {
@@ -906,8 +1048,8 @@ function whatsappOrderLink(orderId, form, entries, total) {
 
 async function submitCheckout(event) {
   event.preventDefault(); if (state.busy || state.cart.size === 0) return;
-  // Read the form before the first await: once the event has finished dispatching, currentTarget
-  // is null, and every submission threw before a single byte left the page.
+  // Read the form before the first await: after an await the event has finished dispatching and
+  // currentTarget is null, which made every submission throw before a single byte was sent.
   const formElement = event.currentTarget;
   const form = new FormData(formElement);
   await refreshClosedState();
@@ -916,7 +1058,9 @@ async function submitCheckout(event) {
   const cancelToken = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`).replaceAll("-", "");
   const total = entries.reduce((sum, entry) => sum + productPrice(state.cart.get(entry.code).product) * entry.quantity, 0);
   const button = $("submit-order"); const message = $("checkout-message"); state.busy = true; button.disabled = true; button.innerHTML = '<span class="spinner"></span> جارٍ إرسال الطلب'; message.className = "form-message"; text(message, "");
+  const base = serverBaseUrl();
   try {
+    if (base) { await placeServerOrder({ base, entries, form }); return; }
     const createdAtUtc = new Date().toISOString();
     const result = await createOrder({ customerName: String(form.get("customerName")).trim(), phone: String(form.get("phone")).trim(), address: String(form.get("address")).trim(), notes: String(form.get("notes") || "").trim(), items, status: "New", createdAtUtc, cancelToken });
     const history = readOrderHistory(); history.unshift({ id: result.name, cancelToken, createdAtUtc, itemCount: entries.length, total, status: "New", phone: String(form.get("phone")).trim(), items: entries.map(({ code, quantity }) => ({ code, name: state.cart.get(code).product.name, quantity })) }); saveOrderHistory(history); renderOrderHistory();
