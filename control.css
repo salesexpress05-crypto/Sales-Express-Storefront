@@ -7,7 +7,7 @@ body{margin:0}
 .bar-in{max-width:980px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
 .bar-in strong{font-size:15px}
 .bar-in .muted{color:#9fb0c2;font-size:12px;flex:1}
-.back{color:#ffb98f;font-size:12px;text-decoration:none}
+.back{color:#ffb98f;font-size:12.5px;text-decoration:none;letter-spacing:.08em} /* the jeem tail and the taa dots collide at 12px */
 .wrap{max-width:980px;margin:0 auto;padding:20px}
 .card{background:#fff;border:1px solid #e6eaef;border-radius:14px;padding:18px;margin-bottom:16px}
 .card h2{margin:0 0 14px;font-size:14px;color:#3b4a58}
@@ -48,6 +48,15 @@ input:focus,select:focus{outline:2px solid #ffd9c2;border-color:#f47b37}
 .list-row .when.dead{color:#98a3ad}
 @media(max-width:560px){.list-row{grid-template-columns:1fr auto}.list-row .when{grid-column:2}}
 
-.dt{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
-.dt select{flex:1 1 64px;min-width:64px;padding:8px 6px;border:1px solid #d8dee6;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:#243447}
+.grid>label.wide{grid-column:1/-1}
+.dt{display:inline-flex;flex-wrap:nowrap;width:max-content;margin-top:5px;border:1px solid #d8dee6;border-radius:10px;background:#fff;overflow:hidden;max-width:100%}
+.dt select{flex:0 0 auto;width:auto;height:34px;margin-top:0;min-width:0;padding:0 6px;border:0;border-inline-start:1px solid #edf0f4;border-radius:0;background:transparent;font:inherit;font-size:13px;color:#243447;text-align:center}
+.dt select:first-child{border-inline-start:0}
+.dt select:nth-child(1){min-width:58px}
+.dt select:nth-child(2){min-width:92px}
+.dt select:nth-child(3){min-width:74px}
+.dt select:nth-child(4){min-width:60px}
+.dt select:nth-child(5){min-width:60px}
+.dt select:focus{outline:2px solid #f1873b;outline-offset:-2px}
+.dt:focus-within{border-color:#f1873b}
 .hint{font-weight:400;color:#8a95a1;font-size:10.5px}
