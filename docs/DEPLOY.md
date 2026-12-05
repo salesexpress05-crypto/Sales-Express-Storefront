@@ -69,3 +69,19 @@ git push origin main
 - `payment-config.js` فاضية (`serverBase: ""`)، فصفحة الدفع بتقول إن الدفع أونلاين مش متاح. تشغيلها
   بيحتاج عنوان السيرفر + بوابة دفع، وده مش في النشر ده.
 - مافيش أي كتابة على Firebase في النشر: كل التغييرات ملفات موقع بس.
+
+## Verifying what the live site is actually serving
+
+Never say "deployed" because a push succeeded. GitHub Pages serves the deployed tree, which is not the
+same claim. Before saying the site is a given commit, prove it:
+
+1. Fetch each asset the page loads from the live URL: `index.html`, `styles.css`, `home.css`,
+   `storefront.js`, `stores.js`, `manifest.webmanifest`.
+2. Hash each one and compare with `git show origin/main:<file> | sha256sum`. Byte-identical means the
+   live tree is that commit for that file.
+3. A file that hashes the same as another missing file is not a match: GitHub Pages answers 404 with the
+   same HTML page for every missing path, so two "identical" hashes on files that should differ means
+   both are 404. Check the status code too.
+4. Only then say the live site is at that commit.
+
+Two lanes reported a deploy tonight without this check; whether their claims held was unknown.
