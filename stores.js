@@ -355,6 +355,13 @@ function makeClickable(card) {
     more.hidden = done;
     renderPSearch();
   }
+  // A shop the admin suspended or banned cannot take an order, so it is not listed beside working shops:
+  // a card there reads as "open for business". The store page itself still shows the admin state, so a
+  // direct link gets the honest answer, and the admin app stays the only place the state is changed.
+  function adminBlocked(entry) {
+    var status = entry && typeof entry === "object" ? String(entry.status || "").toLowerCase() : "";
+    return status === "suspended" || status === "banned";
+  }
   // A store is whatever exists in Firebase, so the directory entry is only decoration: a name and a logo
   // if someone wrote them, otherwise the store's own settings. No entry means the store still appears.
   function enrich(k, v) {
@@ -380,7 +387,7 @@ function makeClickable(card) {
     // hidden means the owner closed the shop window and disappears with its products.
     get("storefrontDirectory.json").catch(function (e) { if (e && (e.code === 401 || e.code === 403)) throw e; return null; }).then(function (data) {
       var dir = data && typeof data === "object" ? data : {};
-      var keys = Object.keys(dir).filter(function (k) { return safeId.test(k) && dir[k] && dir[k].hidden !== true; }).sort();
+      var keys = Object.keys(dir).filter(function (k) { return safeId.test(k) && dir[k] && dir[k].hidden !== true && !adminBlocked(dir[k]); }).sort();
       if (lastKey) keys = keys.filter(function (k) { return k > lastKey; });
       var page = keys.slice(0, PAGE);
       if (page.length < PAGE) done = true;
