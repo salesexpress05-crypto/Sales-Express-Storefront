@@ -16,7 +16,7 @@ let pendingProductKey = new URLSearchParams(location.search).get("p") || "";
 // New storefront addresses are opaque random keys. The second form only preserves
 // pre-migration merchant links until their owner opens Storefront Settings once.
 const safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/;
-const state = { settings: {}, categories: [], products: [], totalCount: 0, cart: new Map(), activeCategory: "all", busy: false, framePayload: null, returnPhotos: [], openProduct: null };
+const state = { settings: {}, categories: [], products: [], totalCount: 0, closed: { active: false, reason: "", since: "" }, cart: new Map(), activeCategory: "all", busy: false, framePayload: null, returnPhotos: [], openProduct: null };
 let framePayloadRetry = 0;
 let initialLoadingFinished = false;
 const ordersStorageKey = () => `sales-express-orders:${storeId}`;
@@ -606,6 +606,73 @@ function toast(message) {
   host.textContent = message; host.classList.add("show");
   clearTimeout(host._timer); host._timer = setTimeout(() => host.classList.remove("show"), 2600);
 }
+
+/* The merchant can close his shop from the till: storefrontDirectory/<store>/closed + closedReason (200 chars).
+   Closed is a state on the page, never an error page: the products, the prices and the reason stay visible, and
+   only ordering stops. A customer arriving from a WhatsApp product link should know the shop exists and will reopen. */
+function closedInfo(entry) {
+  const closed = !!(entry && entry.closed === true);
+  return {
+    active: closed,
+    reason: closed && typeof entry.closedReason === "string" ? entry.closedReason.trim().slice(0, 200) : "",
+    since: closed && typeof entry.closedAtUtc === "string" ? entry.closedAtUtc.trim().slice(0, 40) : ""
+  };
+}
+function orderingBlocked() { return !!(state.closed && state.closed.active); }
+function closedSentence() {
+  const reason = (state.closed && state.closed.reason) || "";
+  return reason ? `المتجر مقفول مؤقتًا: ${reason}` : "المتجر مقفول مؤقتًا ومش بيستقبل طلبات دلوقتي.";
+}
+function ensureClosedBanner() {
+  let bar = $("closed-banner");
+  if (bar) return bar;
+  const view = $("storefront-view"); if (!view) return null;
+  bar = document.createElement("div");
+  bar.id = "closed-banner"; bar.className = "closed-banner wrap"; bar.hidden = true;
+  bar.innerHTML = '<div class="closed-card" role="status"><span class="closed-dot" aria-hidden="true"></span><div class="closed-copy"><b id="closed-title">المتجر مقفول مؤقتًا</b><p id="closed-reason"></p></div></div>';
+  const appbar = $("sp-appbar");
+  if (appbar && appbar.parentNode === view) appbar.after(bar); else view.prepend(bar);
+  return bar;
+}
+function closedNoteHost(id, className, anchor, before) {
+  let note = $(id);
+  if (note || !anchor) return note;
+  note = document.createElement("p"); note.id = id; note.className = className;
+  if (before) anchor.before(note); else anchor.prepend(note);
+  return note;
+}
+function renderClosedState() {
+  const bar = ensureClosedBanner();
+  const closed = !!(state.closed && state.closed.active);
+  if (bar) {
+    bar.hidden = !closed;
+    if (closed) { text($("closed-title"), "المتجر مقفول مؤقتًا"); text($("closed-reason"), state.closed.reason || "المتجر مش بيستقبل طلبات دلوقتي. جرّب تاني بعد شوية."); }
+  }
+  // The reason sits where the customer would press, not only at the top of the page.
+  const cartNote = closedNoteHost("cart-closed-note", "closed-note", $("checkout-open"), true);
+  if (cartNote) { cartNote.hidden = !closed; cartNote.textContent = closed ? closedSentence() : ""; }
+  const coNote = closedNoteHost("checkout-closed-note", "closed-note", $("checkout-form"), false);
+  if (coNote) { coNote.hidden = !closed; coNote.textContent = closed ? closedSentence() : ""; }
+  const submit = $("submit-order"); if (submit) submit.disabled = closed;
+  const open = $("checkout-open"); if (open) open.disabled = closed || state.cart.size === 0;
+  document.documentElement.classList.toggle("store-closed", closed);
+}
+function applyClosed(entry) { state.closed = closedInfo(entry); renderClosedState(); }
+/* One tiny read when the tab comes back and once before an order goes out: a shop that closes while a customer
+   has the page open must stop taking orders, without polling the database every few seconds. */
+async function refreshClosedState() {
+  if (!safeId.test(storeId || "")) return;
+  try {
+    const flag = await read(`storefrontDirectory/${storeId}/closed`);
+    const active = flag === true;
+    let reason = "";
+    if (active) { try { const value = await read(`storefrontDirectory/${storeId}/closedReason`); reason = typeof value === "string" ? value.trim().slice(0, 200) : ""; } catch (e) { /* the reason is optional */ } }
+    const wasClosed = orderingBlocked();
+    applyClosed({ closed: active, closedReason: reason });
+    if (active && !wasClosed) toast(closedSentence());
+  } catch (e) { /* offline or unreadable: keep whatever the page already shows */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshClosedState(); });
 // Pre-sale questions are where Egyptian shops lose the sale: put the customer in the store's own
 // WhatsApp with the product and its link already written, so the shop knows what is being asked about.
 function askAboutProduct(code) {
@@ -705,6 +772,7 @@ function openStoreDetails() { openFrame({ view: "store", store: { ...state.setti
 function closeFrame() { framePayloadRetry = 0; $("frame-overlay").hidden = true; $("store-frame").src = "about:blank"; state.framePayload = null; state.openProduct = null; clearProductMeta(); setProductParam(null); if (!$("cart-drawer").classList.contains("open") && !$("checkout-modal").classList.contains("open")) document.body.classList.remove("lock-scroll"); }
 
 function addToCart(code, quantity = 1) {
+  if (orderingBlocked()) { toast(closedSentence()); renderClosedState(); return; }
   const current = state.cart.get(code);
   const amount = Math.max(1, Math.min(99, Number(quantity) || 1));
   state.cart.set(code, { product: current?.product || state.products.find((item) => item.code === code), quantity: Math.min(99, (current?.quantity || 0) + amount) });
@@ -736,7 +804,7 @@ function renderCart() {
     browse.addEventListener("click", () => { closeCart(); const anchor = $("products"); if (anchor) anchor.scrollIntoView({ behavior: "smooth", block: "start" }); });
     empty.append(line, browse); host.append(empty);
   }
-  text($("cart-count"), count.toLocaleString("en-US")); text($("cart-total"), money(total)); text($("checkout-total"), money(total)); $("checkout-open").disabled = count === 0;
+  text($("cart-count"), count.toLocaleString("en-US")); text($("cart-total"), money(total)); text($("checkout-total"), money(total)); $("checkout-open").disabled = count === 0 || orderingBlocked(); renderClosedState();
   saveCart();
   renderCartBar(count, total);
 }
@@ -776,7 +844,7 @@ function renderCheckoutItems() {
   }
   host.hidden = count === 0;
 }
-function openCheckout() { closeCart(); renderCheckoutItems(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
+function openCheckout() { if (orderingBlocked()) { toast(closedSentence()); return; } closeCart(); renderCheckoutItems(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
 function closeCheckout() { $("checkout-overlay").hidden = true; $("checkout-modal").classList.remove("open"); $("checkout-modal").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
 
 // A WhatsApp handoff lets the customer reach the shop with the order details already written.
@@ -808,6 +876,8 @@ function whatsappOrderLink(orderId, form, entries, total) {
 
 async function submitCheckout(event) {
   event.preventDefault(); if (state.busy || state.cart.size === 0) return;
+  await refreshClosedState();
+  if (orderingBlocked()) { const blocked = $("checkout-message"); blocked.className = "form-message error"; text(blocked, closedSentence()); return; }
   const formElement = event.currentTarget;
   const form = new FormData(formElement); const entries = Array.from(state.cart, ([code, entry]) => ({ code, quantity: entry.quantity }));
   const items = entries.map(({ code, quantity }) => ({ code, quantity }));
@@ -975,8 +1045,9 @@ async function loadStore() {
     const marketingView = $("marketing-view"); if (marketingView) marketingView.remove();
     $("storefront-view").hidden = false;
     $("store-search").hidden = false; $("marketing-nav").hidden = true; $("store-actions").hidden = false;
-    let storeStatus = null;
-    try { storeStatus = await read(`storefrontDirectory/${storeId}/status`); } catch (e) { storeStatus = null; }
+    let dirEntry = null;
+    try { dirEntry = await read(`storefrontDirectory/${storeId}`); } catch (e) { dirEntry = null; }
+    const storeStatus = dirEntry && typeof dirEntry === "object" ? dirEntry.status : null;
     if (storeStatus === "suspended" || storeStatus === "banned") {
       let statusStoreName = "";
       try { const info = await read(`storefrontPublic/${storeId}/settings`); statusStoreName = info && typeof info.storeName === "string" ? info.storeName.trim() : ""; } catch (e) { statusStoreName = ""; }
@@ -1016,6 +1087,7 @@ async function loadStore() {
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
     setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart();
+    try { applyClosed(dirEntry); } catch (e) { /* the closed banner is optional */ }
     injectJsonLd("se-store-schema", {
       "@context": "https://schema.org", "@type": "Store",
       name: state.settings.storeName?.trim() || "متجر العملاء",

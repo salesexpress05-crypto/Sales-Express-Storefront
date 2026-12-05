@@ -221,6 +221,7 @@ function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.cl
     if (safeLogo(s.logo)) { var i = document.createElement("img"); i.src = mediaSrc(s.logo); logo.style.setProperty("--logo-url", "url(" + JSON.stringify(mediaSrc(s.logo)) + ")"); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
     var meta = el("div", "store-meta");
     meta.append(el("strong", "", s.name));
+    if (s.closed) meta.append(el("span", "store-closed-tag", "مقفول مؤقتًا"));
     var ut = Date.parse(s.updated); if (ut && Date.now() - ut < 7 * 864e5) meta.append(el("span", "store-new", "محدّث"));
     var facts = el("div", "store-facts");
     if (s.count !== null) facts.append(el("span", "", s.count + " منتج"));
@@ -355,7 +356,7 @@ function makeClickable(card) {
     renderPSearch();
   }
   function enrich(k, v) {
-    var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && (imgOk.test(v.logo) || isMediaPath(v.logo)) ? v.logo : "", updated: str(v.updatedAtUtc, 40), cats: [], count: null, address: "", phone: "" };
+    var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && (imgOk.test(v.logo) || isMediaPath(v.logo)) ? v.logo : "", updated: str(v.updatedAtUtc, 40), closed: v.closed === true, cats: [], count: null, address: "", phone: "" };
     var root = "storefrontPublic/" + encodeURIComponent(k);
     return Promise.all([safe(root + "/categories.json"), safe(root + "/products.json?shallow=true"), safe(root + "/settings/address.json"), safe(root + "/settings/phoneNumber.json")]).then(function (r) {
       if (r[0] && typeof r[0] === "object") { var seen = {}; Object.keys(r[0]).forEach(function (ck) { var n = r[0][ck] && str(r[0][ck].name, 40); if (n && !seen[n] && !isTestCat(n)) { seen[n] = 1; o.cats.push(n); } }); }
