@@ -372,7 +372,7 @@ function setupReturns() {
   renderReturnPhotos();
 }
 function text(element, value) { element.textContent = value ?? ""; }
-function money(value) { return `${Number(value || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 })} ج.م`; }
+function money(value) { return `${Number(value || 0).toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`; }
 function escapeText(value) { return String(value ?? ""); }
 function productPrice(product) { return Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); }
 function discountPercent(product) { const full = Number(product.price || 0), sale = Number(product.discountPrice || 0); return full > 0 && sale > 0 && sale < full ? Math.round((1 - sale / full) * 100) : 0; }
