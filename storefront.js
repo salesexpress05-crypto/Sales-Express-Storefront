@@ -382,6 +382,35 @@ function text(element, value) { element.textContent = value ?? ""; }
 /* Latin digits with a comma separator, the way Egyptian shops price: 34.30, 1,250.00. Two decimals always. */
 function money(value) { return `${Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`; }
 function escapeText(value) { return String(value ?? ""); }
+// Offers live in their own nodes (storefrontPublic/<store>/offers and /siteVisibility) so a till save,
+// which writes whole product objects and deletes a hidden product, can never erase them.
+function offerRuns(offer) {
+  if (!offer || typeof offer !== "object") return false;
+  const start = Date.parse(offer.startsAt || ""), end = Date.parse(offer.endsAt || "");
+  if (!Number.isFinite(end)) return false;                       // an offer with no end never runs
+  const now = Date.now();
+  if (Number.isFinite(start) && now < start) return false;
+  return now < end;
+}
+function offerPriceFor(product, offer) {
+  const base = productPrice(product);
+  const value = Number(offer && offer.value);
+  if (!(base > 0) || !Number.isFinite(value) || value <= 0) return 0;
+  const raw = offer.kind === "percent" ? base * (1 - Math.min(90, value) / 100) : value;
+  const price = Math.round(raw * 100) / 100;
+  return price > 0 && price < base ? price : 0;                  // never a fake discount
+}
+// Deepest wins, one only: the product's own offer, then its category, then the shop.
+function applyOffers() {
+  const offers = state.offers || {}, byCategory = offers._category || {};
+  state.products.forEach((product) => {
+    const key = String(product.key || product.code || "");
+    const chosen = [offers[key], byCategory[product.categoryKey], offers._shop].find(offerRuns);
+    const price = chosen ? offerPriceFor(product, chosen) : 0;
+    if (price) { product.offerPrice = price; product.offerText = String(chosen.text || "").trim().slice(0, 140); }
+    else { delete product.offerPrice; delete product.offerText; }
+  });
+}
 function productPrice(product) { return Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); }
 function discountPercent(product) { const full = Number(product.price || 0), sale = Number(product.discountPrice || 0); return full > 0 && sale > 0 && sale < full ? Math.round((1 - sale / full) * 100) : 0; }
 function validImage(value) { return typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(value); }
@@ -616,8 +645,12 @@ function makeProductCard(product) {
   const name = document.createElement("button"); name.type = "button"; name.className = "product-name"; name.textContent = escapeText(product.name); name.addEventListener("click", () => openProductDetails(product));
   const description = document.createElement("p"); description.className = "product-description"; const publicText = publicDescription(product.description); description.textContent = escapeText(publicText); description.hidden = !publicText;
   const prices = document.createElement("div"); prices.className = "price-line";
-  const current = document.createElement("strong"); current.className = "current-price"; current.textContent = money(productPrice(product)); prices.append(current);
-  if (Number(product.discountPrice) > 0) { const old = document.createElement("del"); old.className = "old-price"; old.textContent = money(product.price); prices.append(old); }
+  const offerPrice = Number(product.offerPrice) > 0 ? Number(product.offerPrice) : 0;
+  const shownPrice = offerPrice || productPrice(product);
+  const current = document.createElement("strong"); current.className = "current-price"; current.textContent = money(shownPrice); prices.append(current);
+  const strikePrice = offerPrice ? productPrice(product) : (Number(product.discountPrice) > 0 ? Number(product.price) : 0);
+  if (strikePrice > shownPrice) { const old = document.createElement("del"); old.className = "old-price"; old.textContent = money(strikePrice); prices.append(old); }
+  if (offerPrice && product.offerText) { const offer = document.createElement("p"); offer.className = "offer-text"; offer.textContent = product.offerText; prices.append(offer); }
   const actions = document.createElement("div"); actions.className = "product-actions";
   const details = document.createElement("button"); details.className = "details-button"; details.type = "button"; details.textContent = "التفاصيل"; details.addEventListener("click", () => openProductDetails(product));
   const add = document.createElement("button"); add.className = "add-cart"; add.type = "button"; add.setAttribute("aria-label", `أضف ${product.name} إلى السلة`); add.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 1.9-1.4L21 8H6"></path><path d="M12.5 8v6M9.5 11h6"></path></svg>'; add.addEventListener("click", () => addToCart(product.code));
@@ -1170,7 +1203,9 @@ async function loadStore() {
     }
     const root = `storefrontPublic/${storeId}`;
     const FIRST_PAGE = 48;
-    const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), readProductsFirstPage(`${root}/products`, FIRST_PAGE)]);
+    const [settings, categoryData, productData, offersData, visibilityData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), readProductsFirstPage(`${root}/products`, FIRST_PAGE), read(`${root}/offers`).catch(() => null), read(`${root}/siteVisibility`).catch(() => null)]);
+    state.offers = offersData && typeof offersData === "object" ? offersData : {};
+    state.siteVisibility = visibilityData && typeof visibilityData === "object" ? visibilityData : {};
     // A full first page means there may be more: fetch the rest behind the first paint.
     state.partial = Object.keys(productData || {}).length >= FIRST_PAGE;
     const restPromise = state.partial ? read(`${root}/products`) : null;
@@ -1197,7 +1232,8 @@ async function loadStore() {
     }
     rememberStore(storeId); recordRecentStore(storeId, state.settings.storeName); pinStoreUrl(storeId);
     state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).filter((category) => !isTestCategoryName(category.name)).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
-    state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
+    state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[key] && state.siteVisibility[key].visible === false));
+    applyOffers();
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
     setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart();
     try { applyClosed(dirEntry); } catch (e) { /* the closed banner is optional */ }
@@ -1242,7 +1278,8 @@ async function loadStore() {
     });
     if (restPromise) {
       restPromise.then((all) => {
-        state.products = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
+        state.products = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[key] && state.siteVisibility[key].visible === false));
+        applyOffers();
         state.partial = false;
         state.keepShown = productPager ? productPager.shown() : 0;
         renderProducts(); state.keepShown = 0;
