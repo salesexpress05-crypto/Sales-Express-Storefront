@@ -1,5 +1,7 @@
 (function () {
   "use strict";
+  // Preview prices: Latin digits, two decimals, same as the shop page.
+  function money(v) { return Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   var grid = document.getElementById("stores-grid"); if (!grid) return;
   var status = document.getElementById("stores-status"), more = document.getElementById("stores-more"), search = document.getElementById("stores-search");
   var catSel = document.getElementById("stores-cat"), sortSel = document.getElementById("stores-sort"), countEl = document.getElementById("stores-count"), reset = document.getElementById("stores-reset");
@@ -105,8 +107,8 @@
         var body = el("span", "psr-body");
         body.append(el("span", "psr-name", p.name || p.code));
         var prices = el("span", "psr-prices");
-        if (p.sale) { prices.append(el("b", "", p.sale.toLocaleString("en-US") + " جنيه")); if (p.full > p.sale) prices.append(el("s", "", p.full.toLocaleString("en-US"))); }
-        else if (p.full) prices.append(el("b", "", p.full.toLocaleString("en-US") + " جنيه"));
+        if (p.sale) { prices.append(el("b", "", money(p.sale) + " جنيه")); if (p.full > p.sale) prices.append(el("s", "", money(p.full))); }
+        else if (p.full) prices.append(el("b", "", money(p.full) + " جنيه"));
         if (p.off) prices.append(el("span", "psr-off", "خصم " + p.off + "%"));
         a.append(thumb, body, prices);
         box.append(a);
@@ -183,7 +185,7 @@
   }
   function safe(p) { return get(p).catch(function (e) { if (e && (e.code === 401 || e.code === 403)) throw e; return null; }); }
   function str(v, n) { return typeof v === "string" ? v.trim().slice(0, n) : ""; }
-  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
   // The store address is free text written by the merchant ("الزمالك 35 ابو الفدا"), so the area is
   // matched against the names Egyptian shops actually use instead of guessing from the first word.
   var AREAS = ["الزمالك","المعادي","مدينة نصر","مصر الجديدة","وسط البلد","شبرا","المهندسين","الدقي","العجوزة","الهرم","فيصل","حلوان","التجمع الخامس","التجمع الأول","الرحاب","مدينتي","الشيخ زايد","٦ أكتوبر","6 أكتوبر","حدائق الأهرام","شبرا الخيمة","عين شمس","المرج","السلام","العبور","بلبيس","القاهرة","الجيزة","الإسكندرية","المنصورة","طنطا","الزقازيق","بنها","دمياط","بورسعيد","الإسماعيلية","السويس","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","الغردقة","شرم الشيخ","مرسى مطروح"];

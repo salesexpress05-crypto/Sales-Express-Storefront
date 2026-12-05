@@ -15,7 +15,7 @@ function renderFallback() {
   const detail = element("p", "frame-fallback-copy", "أغلق النافذة ثم أعد فتحها. لا يؤثر ذلك في سلة التسوق أو الطلبات.");
   content.append(title, detail); content.hidden = false; finishFrameLoading();
 }
-const money = (amount) => `${Number(amount || 0).toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`;
+const money = (amount) => `${Number(amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`;
 const validImage = (value) => typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(value);
 /* Pictures may arrive as an inline data URI (unchanged store) or as a media/<hash>.<ext> path
    written by tools/extract-images.mjs. Both shapes render. */

@@ -379,7 +379,8 @@ function setupReturns() {
   renderReturnPhotos();
 }
 function text(element, value) { element.textContent = value ?? ""; }
-function money(value) { return `${Number(value || 0).toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`; }
+/* Latin digits with a comma separator, the way Egyptian shops price: 34.30, 1,250.00. Two decimals always. */
+function money(value) { return `${Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م`; }
 function escapeText(value) { return String(value ?? ""); }
 function productPrice(product) { return Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); }
 function discountPercent(product) { const full = Number(product.price || 0), sale = Number(product.discountPrice || 0); return full > 0 && sale > 0 && sale < full ? Math.round((1 - sale / full) * 100) : 0; }
@@ -479,7 +480,7 @@ function renderProducts() {
   else if (sortMode === "newest") products.sort((a, b) => (Date.parse(b.updatedAtUtc) || 0) - (Date.parse(a.updatedAtUtc) || 0));
   else if (sortMode === "name") products.sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
   const grid = $("product-grid"); grid.replaceChildren();
-  text($("product-count"), `${products.length.toLocaleString("ar-EG")}${state.partial ? "+" : ""} منتج`);
+  text($("product-count"), `${products.length.toLocaleString("en-US")}${state.partial ? "+" : ""} منتج`);
   text($("section-title"), state.activeCategory === "all" ? "منتجات مختارة لك" : state.categories.find((item) => item.key === state.activeCategory)?.name || "منتجات القسم");
   $("empty-state").hidden = products.length > 0;
   showProductsPaged(grid, products, state.keepShown || 0);
@@ -494,7 +495,7 @@ function renderPartialNotice(query, sortMode) {
   const shown = state.partial && (query || sorted);
   el.hidden = !shown;
   if (!shown) { el.textContent = ""; return; }
-  const n = state.products.length.toLocaleString("ar-EG");
+  const n = state.products.length.toLocaleString("en-US");
   text(el, query
     ? `البحث دلوقتي في أول ${n} منتج. باقي منتجات المتجر لسه بتنزل، والنتائج هتكمّل لوحدها أول ما تنزل.`
     : `الترتيب بالسعر دلوقتي على أول ${n} منتج. باقي منتجات المتجر لسه بتنزل، والترتيب هيصح على الكل أول ما تنزل.`);
