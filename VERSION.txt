@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.45 (20261205 3a4ab1c)
+version: v5.45 (20261205)
 updated: 2026-12-05
 notes: closed-store notice, reason and directory tag; product page closed state; Latin digits for prices, counters and dates; one directory read on a cold load; footer clears the sticky bar
