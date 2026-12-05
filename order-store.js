@@ -107,6 +107,31 @@
     };
   }
 
+
+  /* حالة المتجر كما كتبها التاجر في الكاشير: storefrontDirectory/<store>.
+     المقفول هو closed === true بالظبط؛ غياب الحقل أو false معناه شغال. حالة الإدارة (status) بتغلب،
+     لأنها «إحنا قفلناه» مش «هو قفله»، والعميل بيقرا الاتنين بشكل مختلف. */
+  async function closedState() {
+    const db = String(window.firebaseDatabaseUrl || "").replace(/\/$/, "");
+    if (!db || !STORE) return { ok: false, message: "مقدرناش نعرف حالة المتجر." };
+    try {
+      const response = await fetch(`${db}/storefrontDirectory/${STORE}.json`, { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!response.ok) return { ok: false, message: `مقدرناش نقرا حالة المتجر (${response.status}).` };
+      const entry = await response.json();
+      const admin = entry && typeof entry === "object" ? String(entry.status || "") : "";
+      const closed = !!(entry && typeof entry === "object" && entry.closed === true);
+      return {
+        ok: true,
+        admin,
+        closed,
+        reason: closed && typeof entry.closedReason === "string" ? entry.closedReason.trim().slice(0, 200) : "",
+        since: closed && typeof entry.closedAtUtc === "string" ? entry.closedAtUtc.trim().slice(0, 40) : ""
+      };
+    } catch (error) {
+      return { ok: false, message: "مش قادرين نعرف حالة المتجر دلوقتي. اتأكد من النت وجرّب تاني." };
+    }
+  }
+
   /* قراءة حالة طلب واحدة: الرقم + نفس رقم الهاتف اللي الطلب اتسجل بيه. */
   async function fetchOrder(orderNumber, phone) {
     const path = `/api/v1/public/orders/${encodeURIComponent(orderNumber)}?phone=${encodeURIComponent(phone)}`;
@@ -122,6 +147,6 @@
 
   window.SEOrder = {
     STORE, SERVER_BASE, BRANCH_CODE, money, statusLabel, readOrders, saveOrder, updateOrder, forgetOrders,
-    fetchOrder, catalogSearch, request, readAnswer
+    fetchOrder, catalogSearch, closedState, request, readAnswer
   };
 })();

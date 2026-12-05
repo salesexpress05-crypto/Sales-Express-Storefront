@@ -213,6 +213,49 @@ function renderFormState() {
   }
 }
 
+
+/* ---------- المتجر المقفول ----------
+   التاجر بيقفل متجره من الكاشير (storefrontDirectory/<store>: closed + closedReason + closedAtUtc). المقفول
+   هو closed === true بالظبط؛ غياب الحقل أو false معناه شغال، عشان المتاجر القديمة اللي ماعندهاش الحقل تفضل
+   شغالة زي ما هي. حالة الإدارة (suspended / banned) بتغلب، لأنها «إحنا قفلناه» مش «هو قفله».
+   الصفحة بتسأل قبل ما تفتح الفورم وبتسأل تاني قبل ما تبعت، لأن متجر ممكن يقفل والعميل بيكتب عنوانه. */
+function sinceText(iso) {
+  const stamp = Date.parse(iso || "");
+  return Number.isFinite(stamp) ? new Date(stamp).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "medium", timeStyle: "short" }) : "";
+}
+
+function blockedCard(info, note) {
+  const lines = [];
+  let title = "المتجر مقفول مؤقتًا";
+  if (info.admin === "suspended") { title = "المتجر موقوف مؤقتًا"; lines.push("المتجر موقوف من الإدارة، ومش بيستقبل طلبات دلوقتي."); }
+  else if (info.admin === "banned") { title = "المتجر غير متاح"; lines.push("المتجر ده مش متاح على المنصة دلوقتي، فمش بنقدر ناخد طلب."); }
+  else {
+    lines.push(info.reason || "المتجر مش بيستقبل طلبات دلوقتي. جرّب تاني بعد شوية.");
+    const when = sinceText(info.since);
+    if (when) lines.push(`مقفول من ${when}.`);
+  }
+  if (note) lines.push(note);
+  return card("blocked", title, lines, [{ label: "رجوع للمتجر", href: storeLink(), primary: true }]);
+}
+
+/* بيرجع true لو الصفحة اتقفلت على العميل (مقفول أو مش قادرين نتأكد). */
+async function closedGate(note) {
+  const info = await S.closedState();
+  if (!info.ok) {
+    $("co-form-card").hidden = true;
+    showState(card("blocked", "مش قادرين نتأكد إن المتجر شايل طلبات",
+      [info.message || "حالة المتجر مش معروفة دلوقتي.", "عشان ماناخدش طلب المتجر مش هيقدر ينفذه، مابنكملش قبل ما نتأكد."],
+      [{ label: "جرّب تاني", onClick: () => location.reload(), primary: true }, { label: "رجوع للمتجر", href: storeLink() }]));
+    return true;
+  }
+  if (info.admin === "suspended" || info.admin === "banned" || info.closed) {
+    $("co-form-card").hidden = true;
+    showState(blockedCard(info, note));
+    return true;
+  }
+  return false;
+}
+
 /* ---------- الطلب ---------- */
 
 async function submitOrder(form) {
@@ -333,6 +376,9 @@ async function onSubmit(event) {
   if (phone.replace(/\D/g, "").length < 8) return showFormError("اكتب رقم هاتف صحيح للتواصل.");
   if (address.length < 8) return showFormError("اكتب العنوان بالتفصيل.");
 
+  /* The shop can close while the customer types: ask again here, so a closed shop never takes an order. */
+  if (await closedGate("الطلب ماتسجلش، ومفيش أي مبلغ اتخصم.")) { state.busy = false; return; }
+
   state.busy = true; state.phone = phone;
   const button = $("co-submit"); const original = button.textContent;
   button.disabled = true; button.innerHTML = '<span class="co-spinner"></span> جارٍ تسجيل الطلب';
@@ -356,6 +402,7 @@ async function boot() {
   if (!state.lines.length) return showEmptyCart();
   await loadNames();
   if (!S.SERVER_BASE) { renderLines(); return showNotAvailable(); }
+  if (await closedGate()) return;
   $("co-form-card").hidden = false;
   $("co-form").addEventListener("submit", onSubmit);
   renderLines(); renderFormState();

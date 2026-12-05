@@ -1219,3 +1219,5 @@ body:has(.sticky-cta){padding-bottom:152px}
 @media(max-width:620px){.closed-card{padding:11px 12px;gap:9px}.closed-copy b{font-size:11.5px}.closed-copy p{font-size:10.5px}}
 
 .store-closed-tag{display:inline-block;margin:5px 0 0;padding:2px 8px;border-radius:999px;background:#fff2e2;border:1px solid #f3cfae;color:#8a4f21;font-size:9.5px;font-weight:800}
+.closed-since{display:block;margin-top:4px;font-size:10.5px;color:#9a6a3f}
+@media(max-width:620px){.closed-since{font-size:10px}}

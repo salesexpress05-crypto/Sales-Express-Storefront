@@ -756,7 +756,7 @@ function ensureClosedBanner() {
   const view = $("storefront-view"); if (!view) return null;
   bar = document.createElement("div");
   bar.id = "closed-banner"; bar.className = "closed-banner wrap"; bar.hidden = true;
-  bar.innerHTML = '<div class="closed-card" role="status"><span class="closed-dot" aria-hidden="true"></span><div class="closed-copy"><b id="closed-title">المتجر مقفول مؤقتًا</b><p id="closed-reason"></p></div></div>';
+  bar.innerHTML = '<div class="closed-card" role="status"><span class="closed-dot" aria-hidden="true"></span><div class="closed-copy"><b id="closed-title">المتجر مقفول مؤقتًا</b><p id="closed-reason"></p><small id="closed-since" class="closed-since" hidden></small></div></div>';
   const appbar = $("sp-appbar");
   if (appbar && appbar.parentNode === view) appbar.after(bar); else view.prepend(bar);
   return bar;
@@ -773,7 +773,19 @@ function renderClosedState() {
   const closed = !!(state.closed && state.closed.active);
   if (bar) {
     bar.hidden = !closed;
-    if (closed) { text($("closed-title"), "المتجر مقفول مؤقتًا"); text($("closed-reason"), state.closed.reason || "المتجر مش بيستقبل طلبات دلوقتي. جرّب تاني بعد شوية."); }
+    if (closed) {
+      text($("closed-title"), "المتجر مقفول مؤقتًا");
+      text($("closed-reason"), state.closed.reason || "المتجر مش بيستقبل طلبات دلوقتي. جرّب تاني بعد شوية.");
+      /* The customer reads when the shop paused, not just why: "closed since Tuesday" answers the question
+         "should I come back later" that a bare reason does not. A date the till did not write stays hidden. */
+      const since = $("closed-since");
+      if (since) {
+        const stamp = Date.parse(state.closed.since || "");
+        const when = Number.isFinite(stamp) ? new Date(stamp).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "medium", timeStyle: "short" }) : "";
+        since.hidden = !when;
+        since.textContent = when ? `مقفول من ${when}` : "";
+      }
+    }
   }
   // The reason sits where the customer would press, not only at the top of the page.
   const cartNote = closedNoteHost("cart-closed-note", "closed-note", $("checkout-open"), true);
@@ -794,13 +806,14 @@ function applyClosed(entry) { state.closed = closedInfo(entry); renderClosedStat
 async function refreshClosedState() {
   if (!safeId.test(storeId || "")) return;
   try {
-    const flag = await read(`storefrontDirectory/${storeId}/closed`);
-    const active = flag === true;
-    let reason = "";
-    if (active) { try { const value = await read(`storefrontDirectory/${storeId}/closedReason`); reason = typeof value === "string" ? value.trim().slice(0, 200) : ""; } catch (e) { /* the reason is optional */ } }
+    /* One read of the whole directory entry, not two field reads: the entry also carries closedAtUtc, and a
+       shop that closes while the page is open has to show the same "since" as a page opened after it closed. */
+    const entry = await read(`storefrontDirectory/${storeId}`);
+    const adminStatus = entry && typeof entry === "object" ? entry.status : null;
+    if (adminStatus === "suspended" || adminStatus === "banned") { showStoreStatusScreen(adminStatus, state.settings && state.settings.storeName); return; }
     const wasClosed = orderingBlocked();
-    applyClosed({ closed: active, closedReason: reason });
-    if (active && !wasClosed) toast(closedSentence());
+    applyClosed(entry);
+    if (orderingBlocked() && !wasClosed) toast(closedSentence());
   } catch (e) { /* offline or unreadable: keep whatever the page already shows */ }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshClosedState(); });
