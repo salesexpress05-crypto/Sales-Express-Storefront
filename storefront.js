@@ -117,7 +117,7 @@ function reorderOrder(order) {
     state.cart.set(product.code, { product, quantity }); added += 1;
   }
   renderCart();
-  if (added) { toast(`تمت إضافة ${added.toLocaleString("en-US")} صنف من الطلب إلى السلة`); openCart(); }
+  if (added) { openCart(); toast(`تمت إضافة ${added.toLocaleString("en-US")} صنف من الطلب إلى السلة`); }
   else toast("المنتجات في الطلب ده مش متاحة حاليًا");
 }
 function renderOrderHistory() {
@@ -600,10 +600,31 @@ function injectJsonLd(id, data) {
   if (!node) { node = document.createElement("script"); node.type = "application/ld+json"; node.id = id; document.head.append(node); }
   node.textContent = JSON.stringify(data).replace(/</g, "\\u003c");
 }
+/* The toast is docked to the bottom of the screen, so it has to clear whatever is docked there:
+   the cart bar on the store page, or the drawer's total and checkout button when the cart is open.
+   A confirmation that sits on the primary button is a confirmation the customer cannot act on. */
+function toastBottomInset() {
+  const drawer = $("cart-drawer");
+  if (drawer && drawer.classList.contains("open")) {
+    const bottom = drawer.querySelector(".cart-bottom");
+    const height = bottom ? bottom.getBoundingClientRect().height : 0;
+    if (height > 0) return height + 14;
+  }
+  const bar = document.getElementById("se-cartbar");
+  if (bar && !document.body.classList.contains("lock-scroll")) {
+    const height = bar.getBoundingClientRect().height;
+    if (height > 0) return height + 12;
+  }
+  return 0;
+}
+function placeToast() {
+  const host = document.getElementById("se-toast"); if (!host) return;
+  host.style.bottom = `${26 + toastBottomInset()}px`;
+}
 function toast(message) {
   let host = document.getElementById("se-toast");
   if (!host) { host = document.createElement("div"); host.id = "se-toast"; host.className = "se-toast"; host.setAttribute("role", "status"); document.body.append(host); }
-  host.textContent = message; host.classList.add("show");
+  host.textContent = message; host.classList.add("show"); placeToast();
   clearTimeout(host._timer); host._timer = setTimeout(() => host.classList.remove("show"), 2600);
 }
 
@@ -830,11 +851,14 @@ function renderCartBar(count, total) {
   label.textContent = `${count.toLocaleString("en-US")} في السلة`;
   const amount = document.createElement("strong"); amount.className = "se-cartbar-total"; amount.textContent = money(total);
   const go = document.createElement("span"); go.className = "se-cartbar-go"; go.textContent = "عرض السلة ←";
-  bar.append(label, amount, go);
+  bar.append(label, amount, go); placeToast();
 }
 
-function openCart() { $("cart-overlay").hidden = false; $("cart-drawer").classList.add("open"); $("cart-drawer").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); }
-function closeCart() { $("cart-overlay").hidden = true; $("cart-drawer").classList.remove("open"); $("cart-drawer").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); }
+// Opening the cart is itself the feedback, so a toast still on screen is dismissed rather than
+// floated over the drawer: nothing inside the cart is ever covered by a message about the cart.
+function dismissToast() { const host = document.getElementById("se-toast"); if (!host) return; host.classList.remove("show"); clearTimeout(host._timer); }
+function openCart() { $("cart-overlay").hidden = false; $("cart-drawer").classList.add("open"); $("cart-drawer").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); dismissToast(); }
+function closeCart() { $("cart-overlay").hidden = true; $("cart-drawer").classList.remove("open"); $("cart-drawer").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock-scroll"); placeToast(); }
 function renderCheckoutItems() {
   const host = $("checkout-items"); if (!host) return;
   host.replaceChildren();

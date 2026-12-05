@@ -765,7 +765,7 @@ body::after{background:
 }
 
 /* ---------- site-additions: share toast + WhatsApp order handoff ---------- */
-.se-toast{position:fixed;left:50%;bottom:26px;z-index:9999;max-width:calc(100vw - 32px);transform:translate(-50%,14px);padding:11px 18px;border-radius:12px;background:#1f2a33;color:#fff;font-size:12.5px;font-weight:600;line-height:1.6;box-shadow:0 14px 34px rgba(15,23,30,.28);opacity:0;pointer-events:none;transition:opacity .28s ease,transform .28s ease;text-align:center;word-break:break-word}
+.se-toast{position:fixed;left:50%;bottom:26px;z-index:9999;max-width:calc(100vw - 32px);transform:translate(-50%,14px);padding:11px 18px;border-radius:12px;background:#1f2a33;color:#fff;font-size:12.5px;font-weight:600;line-height:1.6;box-shadow:0 14px 34px rgba(15,23,30,.28);opacity:0;pointer-events:none;transition:opacity .28s ease,transform .28s ease,bottom .2s ease;text-align:center;word-break:break-word}
 .se-toast.show{opacity:1;transform:translate(-50%,0)}
 .wa-order-link{display:inline-block;margin-top:6px;padding:9px 15px;border-radius:10px;background:#1faa59;color:#fff!important;font-size:12px;font-weight:750;text-decoration:none;box-shadow:0 8px 20px rgba(31,170,89,.28)}
 .wa-order-link:hover{background:#188f4b}
