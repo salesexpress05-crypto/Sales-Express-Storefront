@@ -16,7 +16,7 @@ let pendingProductKey = new URLSearchParams(location.search).get("p") || "";
 // New storefront addresses are opaque random keys. The second form only preserves
 // pre-migration merchant links until their owner opens Storefront Settings once.
 const safeId = /^(?:s_[a-f0-9]{32}|[A-Za-z0-9_-]{20,128})$/;
-const state = { settings: {}, categories: [], products: [], totalCount: 0, closed: { active: false, reason: "", since: "" }, cart: new Map(), activeCategory: "all", busy: false, framePayload: null, returnPhotos: [], openProduct: null };
+const state = { settings: {}, categories: [], products: [], totalCount: 0, closed: { active: false, reason: "", since: "" }, cart: new Map(), activeCategory: "all", busy: false, framePayload: null, returnPhotos: [], openProduct: null, quotedTotal: null };
 let framePayloadRetry = 0;
 let initialLoadingFinished = false;
 const ordersStorageKey = () => `sales-express-orders:${storeId}`;
@@ -999,7 +999,7 @@ function renderCart() {
     browse.addEventListener("click", () => { closeCart(); const anchor = $("products"); if (anchor) anchor.scrollIntoView({ behavior: "smooth", block: "start" }); });
     empty.append(line, browse); host.append(empty);
   }
-  text($("cart-count"), count.toLocaleString("en-US")); text($("cart-total"), money(total)); text($("checkout-total"), money(total)); $("checkout-open").disabled = count === 0 || orderingBlocked(); renderClosedState();
+  text($("cart-count"), count.toLocaleString("en-US")); text($("cart-total"), money(total)); text($("checkout-total"), money(total)); state.quotedTotal = count > 0 ? total : null; $("checkout-open").disabled = count === 0 || orderingBlocked(); renderClosedState();
   saveCart();
   renderCartBar(count, total);
 }
@@ -1042,7 +1042,10 @@ function renderCheckoutItems() {
     else { img = document.createElement("span"); img.className = "co-thumb is-empty"; img.setAttribute("aria-hidden", "true"); }
     const name = document.createElement("span"); name.className = "co-name"; name.textContent = escapeText(entry.product.name);
     const qty = document.createElement("b"); qty.className = "co-qty"; qty.textContent = "×" + entry.quantity.toLocaleString("en-US");
-    const price = document.createElement("span"); price.className = "co-price"; price.textContent = money(productPrice(entry.product) * entry.quantity);
+    const shownUnit = productPrice(entry.product);
+    // سعر الوحدة اللي الزبون شايفه دلوقتي هو اللي بيتسجل مع السطر وقت الطلب، مش حساب جديد وقت الإرسال.
+    if (Number.isFinite(shownUnit)) entry.shownUnitPrice = shownUnit; else delete entry.shownUnitPrice;
+    const price = document.createElement("span"); price.className = "co-price"; price.textContent = money(shownUnit * entry.quantity);
     row.append(img, name, qty, price); host.append(row);
   }
   host.hidden = count === 0;
@@ -1115,7 +1118,13 @@ async function submitCheckout(event) {
   // الباركود هو المفتاح: مفتاح فايربيز بيتغير مع أي نسخة أو استرجاع للكتالوج، والباركود هو اللي
   // بيفضل معناه واحد في نسخة الموقع وفي قاعدة المحل نفسها، فالسطر بيتبعت بالباركود. سطر من غير
   // باركود مابيتعبتش، والزبون بيتقاله.
-  const items = entries.map(({ code, quantity }) => ({ code: String(code), quantity }));
+  const items = entries.map(({ code, quantity }) => {
+    const entry = state.cart.get(code);
+    const line = { code: String(code), quantity };
+    // السعر اللي اتشاف للسطر وقت ما اتفرز. لو مفيش، الحقل مش بيتبعت: سعر مخمّن أسوأ من سعر غايب.
+    if (entry && Number.isFinite(entry.shownUnitPrice)) line.unitPrice = entry.shownUnitPrice;
+    return line;
+  });
   const unidentified = entries.filter(({ code }) => !String(code || "").trim());
   const cancelToken = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`).replaceAll("-", "");
   const button = $("submit-order"); const message = $("checkout-message"); state.busy = true; button.disabled = true; button.innerHTML = '<span class="spinner"></span> جارٍ إرسال الطلب'; message.className = "form-message"; text(message, "");
@@ -1129,6 +1138,9 @@ async function submitCheckout(event) {
       address: String(form.get("address")).trim(),
       notes: String(form.get("notes") || "").trim(),
       items,
+      // الرقم اللي الزبون شافه بعينه على الشاشة وقت الطلب، مش حساب تاني وقت الإرسال: الخدمة بتسعّر
+      // من عندها، والسجل بيفضل فيه اللي اتوعد بيه. لو الزبون ماشافش إجمالي، الحقل مش بيتبعت خالص.
+      ...(state.quotedTotal == null ? {} : { quotedTotal: state.quotedTotal }),
       cancelToken
     });
     // الرقم اللي بيتعرض وبيتدفع هو رقم الخدمة زي ما رجع، مش جمع المتصفح.
