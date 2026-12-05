@@ -1177,3 +1177,7 @@ body.store-mode .product-grid:has(> .product-card:only-child){grid-template-colu
 .product-card .product-image img.pimg{opacity:0;transition:opacity .25s ease}
 .product-card .product-image img.pimg.is-in{opacity:1}
 @media (prefers-reduced-motion:reduce){.product-card .product-image img.pimg{transition:none}}
+
+/* The "try Sales Express" bar is for the marketing page. Inside a store it sat on top of the cart bar and the footer. */
+body.store-mode .sticky-cta,body.store-mode .sticky-cta.show{display:none!important}
+@media(max-width:760px){body.store-mode{padding-bottom:78px}}
