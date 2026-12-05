@@ -464,7 +464,7 @@ function renderProducts() {
   // full list instead of hiding it with the category.
   const products = state.products.filter((product) => product.visible !== false && (visibleCategoryIds.has(product.categoryKey) || isTestCategoryName(product.categoryName)))
     .filter((product) => state.activeCategory === "all" || product.categoryKey === state.activeCategory)
-    .filter((product) => arMatch(`${product.name} ${product.description || ""} ${product.code || ""} ${product.categoryName || ""}`, query));
+    .filter((product) => arMatch(`${product.name} ${publicDescription(product.description)} ${product.code || ""} ${product.categoryName || ""}`, query));
   if (sortMode === "priceAsc") products.sort((a, b) => productPrice(a) - productPrice(b) || String(a.name).localeCompare(String(b.name), "ar"));
   else if (sortMode === "priceDesc") products.sort((a, b) => productPrice(b) - productPrice(a) || String(a.name).localeCompare(String(b.name), "ar"));
   else if (sortMode === "discount") products.sort((a, b) => discountPercent(b) - discountPercent(a) || productPrice(a) - productPrice(b));
@@ -510,7 +510,9 @@ function showProductsPaged(grid, products, keep) {
 }
 
 // Import metadata ("الاسم الأصلي: ... | الماركة | الباركود") is not shopper copy: it leaks the
-// imported name and barcode and often disagrees with the title. Strip those segments from cards.
+// imported name and barcode and often disagrees with the title. Every place that shows or indexes
+// product copy runs through here: the card, the search index, the share preview, the structured
+// data, and the payload sent to the product detail frame.
 function publicDescription(value) {
   return String(value || "").split("|").map((part) => part.trim())
     .filter((part) => part && !/الاسم الأصلي|الباركود|الماركة|barcode|original name/i.test(part))
@@ -563,7 +565,7 @@ function setMeta(property, value) {
 function applyProductMeta(product) {
   document.title = `${product.name} · ${state.settings.storeName?.trim() || "متجر"}`;
   setMeta("og:title", `${product.name} — ${state.settings.storeName?.trim() || "متجر"}`);
-  setMeta("og:description", (product.description || "").trim().slice(0, 180) || `اطلب ${product.name} من ${state.settings.storeName?.trim() || "المتجر"}.`);
+  setMeta("og:description", publicDescription(product.description).trim().slice(0, 180) || `اطلب ${product.name} من ${state.settings.storeName?.trim() || "المتجر"}.`);
 }
 function clearProductMeta() { document.title = storeTitle(); setMeta("og:title", state.settings.storeName?.trim() || "متجر العملاء"); }
 function setProductParam(product) {
@@ -662,12 +664,14 @@ function openProductDetails(product, options = {}) {
     .map((item) => ({ code: item.code, name: item.name, price: item.price, discountPrice: item.discountPrice, image: imageSource(pickImage(item.images)) }));
   const frameLogoSource = imageSource(state.settings.logoBase64);
   const frameImages = (Array.isArray(product.images) ? product.images : []).map(imageSource).filter(Boolean);
-  openFrame({ view: "product", product: { ...product, images: frameImages, storeLogoBase64: frameLogoSource }, related, storeName: state.settings.storeName, logoBase64: frameLogoSource });
+  // The detail frame renders its own copy, so it gets the shopper-safe text and never the import metadata.
+  const publicCopy = (value) => (typeof value === "string" ? publicDescription(value) : value);
+  openFrame({ view: "product", product: { ...product, description: publicCopy(product.description), notes: publicCopy(product.notes), details: publicCopy(product.details), specifications: publicCopy(product.specifications), images: frameImages, storeLogoBase64: frameLogoSource }, related, storeName: state.settings.storeName, logoBase64: frameLogoSource });
   applyProductMeta(product);
   rememberViewed(product); renderRecent();
   injectJsonLd("se-product-schema", {
     "@context": "https://schema.org", "@type": "Product",
-    name: String(product.name || ""), sku: String(product.code || ""), description: String(product.description || "").slice(0, 500) || undefined,
+    name: String(product.name || ""), sku: String(product.code || ""), description: publicDescription(product.description).slice(0, 500) || undefined,
     category: String(product.categoryName || "") || undefined,
     offers: { "@type": "Offer", price: String(productPrice(product)), priceCurrency: "EGP", availability: "https://schema.org/InStock", url: productLink(product) }
   });

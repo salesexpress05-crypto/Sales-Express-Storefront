@@ -21,6 +21,14 @@ const validImage = (value) => typeof value === "string" && /^data:image\/(jpeg|p
    written by tools/extract-images.mjs. Both shapes render. */
 const isMediaPath = (value) => typeof value === "string" && /^media\/[a-z0-9]{8,64}\.(jpe?g|png|webp)$/i.test(value);
 const isPicture = (value) => validImage(value) || isMediaPath(value);
+/* Mirrors publicDescription in storefront.js: the import metadata segments ("الاسم الأصلي", "الماركة",
+   "الباركود") are not shopper copy. The parent page already strips them from the payload; this keeps the
+   frame clean if a payload ever arrives another way. */
+function publicDescription(value) {
+  return String(value || "").split("|").map((part) => part.trim())
+    .filter((part) => part && !/الاسم الأصلي|الباركود|الماركة|barcode|original name/i.test(part))
+    .join(" · ");
+}
 function safeVideoUrl(value) { try { const url = new URL(value); return url.protocol === "https:" && /\.(mp4|webm|ogg)$/i.test(url.pathname) ? url.href : ""; } catch { return ""; } }
 function send(action, code, quantity) { parent.postMessage({ source: "sales-express-frame", action, code, quantity }, location.origin); }
 const SOCIAL_ICONS = {
@@ -112,7 +120,7 @@ function renderProduct(product, storeName, related) {
   const title = element("h1", "detail-title", product.name || "منتج");
   const code = element("p", "detail-code", `كود المنتج: ${product.code || "—"}`);
   const priceLine = element("div", "detail-price-line"); const price = Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); priceLine.append(element("strong", "detail-price", money(price))); if (Number(product.discountPrice) > 0) priceLine.append(element("del", "detail-old-price", money(product.price)));
-  const fullDescription = [product.description, product.notes, product.details, product.specifications].filter((value, index, all) => typeof value === "string" && value.trim() && all.indexOf(value) === index).join("\n\n");
+  const fullDescription = [product.description, product.notes, product.details, product.specifications].map(publicDescription).filter((value, index, all) => value && all.indexOf(value) === index).join("\n\n");
   const description = element("p", "detail-description", fullDescription || "لا يوجد وصف إضافي لهذا المنتج.");
   const rule = element("div", "detail-divider");
   const store = element("div", "detail-store-line");
