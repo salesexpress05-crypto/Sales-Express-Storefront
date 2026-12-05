@@ -2074,3 +2074,15 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   .stores-grid,
   body.app-mode #stores-grid.stores-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1360px; }
 }
+
+/* v5.252: in the #stores view the card's open button had a named grid area the template did not declare, so it landed
+   in implicit tracks and squeezed the name column to about 124 px: counts and buttons stacked one per line and a long
+   shop name was cut with an ellipsis. Declaring the areas gives the name column the rest of the width and the open
+   button a full-width row of its own, which is what the same card already does further up the home page. */
+body.app-mode .stores-grid .store-card {
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-areas: "logo meta" "go go";
+}
+@media (min-width: 900px) {
+  body.app-mode .stores-grid .store-card { grid-template-columns: 72px minmax(0, 1fr); }
+}
