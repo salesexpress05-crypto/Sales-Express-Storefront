@@ -77,13 +77,54 @@ async function readProductKeys(path) {
   if (!response.ok) throw new Error(`Firebase رفض قراءة عدد المنتجات (${response.status}).`);
   return response.json();
 }
+/* الطلب بيروح لخدمة الطلبات، وهي اللي بتسعّره من كتالوج المحل. الصفحة مابتبعتش إجمالي ولا بتثق في
+   إجمالي: الرقم اللي بيتعرض وبيتدفع هو اللي راجع في الرد. لو الخدمة مش منشورة، الصفحة بتقول كده
+   بصراحة بدل ما تكتب طلب بسعر محسوب على جهاز الزبون. */
+const ORDER_API = String(window.SE_ORDER_API_BASE || "").trim().replace(/\/+$/, "");
 async function createOrder(payload) {
-  const response = await fetch(dbUrl(`storefrontOrders/${storeId}`), {
+  if (!ORDER_API) throw new Error("الطلب أونلاين مش متاح دلوقتي. كلّم المتجر على رقمه وابعته على واتساب.");
+  const response = await fetch(`${ORDER_API}/order`, {
     method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
     body: JSON.stringify(payload), cache: "no-store"
   });
-  if (!response.ok) throw new Error("تعذر إرسال الطلب. تحقق من اتصال الموقع وإعداد قواعد Firebase.");
-  return response.json();
+  const body = await response.json().catch(() => null);
+  if (response.status === 409) {
+    const error = new Error((body && body.message) || "تغيرت أسعار بعض الأصناف أو نفدت. حدّث السلة ثم أعد المحاولة.");
+    error.catalogueChanged = true;
+    error.problems = (body && body.problems) || [];
+    throw error;
+  }
+  if (!response.ok || !body || !body.orderId) {
+    throw new Error((body && (body.message || body.error)) || "المتجر رفض الطلب، فالطلب ماتسجلش. جرّب تاني.");
+  }
+  return body;
+}
+/* هل الدفع أونلاين مفعّل للمحل ده؟ بنسأل قبل الزرار مش بعده، عشان الزبون يعرف إنه هيدفع عند الاستلام
+   وهو لسه بيقرا، مش بعد ما يبعت. */
+async function paymentAvailability() {
+  if (!ORDER_API) return null;
+  try {
+    const response = await fetch(`${ORDER_API}/health`, { cache: "no-store", headers: { Accept: "application/json" } });
+    if (!response.ok) return null;
+    const body = await response.json();
+    return body && body.payment === "configured";
+  } catch { return null; }
+}
+async function startPayment(order) {
+  const result = await fetch(`${ORDER_API}/pay`, {
+    method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ storeId, orderId: order.orderId }), cache: "no-store"
+  }).then(async (response) => ({ status: response.status, body: await response.json().catch(() => null) })).catch(() => ({ status: 0, body: null }));
+  if (result.status === 200 && result.body && typeof result.body.checkoutUrl === "string" && /^https?:\/\//i.test(result.body.checkoutUrl)) {
+    location.assign(result.body.checkoutUrl);
+    return;
+  }
+  const message = $("checkout-message"); if (!message) return;
+  const line = document.createElement("span"); line.className = "checkout-paynote";
+  line.textContent = result.status === 503
+    ? "الدفع أونلاين مش مفعّل للمتجر ده، فتدفع عند الاستلام."
+    : "مقدرناش نبدأ الدفع دلوقتي. طلبك اتسجل زي ما هو، وتقدر تدفع عند الاستلام.";
+  message.append(document.createElement("br"), line);
 }
 async function refreshOrderStatuses() {
   if (!safeId.test(storeId || "")) return;
@@ -580,7 +621,17 @@ function renderProducts() {
   else if (sortMode === "newest") products.sort((a, b) => (Date.parse(b.updatedAtUtc) || 0) - (Date.parse(a.updatedAtUtc) || 0));
   else if (sortMode === "name") products.sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
   const grid = $("product-grid"); grid.replaceChildren();
-  text($("product-count"), `${products.length.toLocaleString("en-US")}${state.partial ? "+" : ""} منتج`);
+  // The noun follows the number: منتج واحد, منتجان, 3-10 منتجات, 11-99 منتجًا, 100 / 1001 منتج.
+  const productWord = (n) => {
+    const r = Math.abs(n) % 100;
+    if (r >= 3 && r <= 10) return "منتجات";
+    if (r >= 11 && r <= 99) return "منتجًا";
+    return "منتج";
+  };
+  const productCount = products.length === 1 ? "منتج واحد"
+    : products.length === 2 ? "منتجان"
+    : `${products.length.toLocaleString("en-US")}${state.partial ? "+" : ""} ${productWord(products.length)}`;
+  text($("product-count"), productCount);
   text($("section-title"), state.activeCategory === "all" ? "منتجات مختارة لك" : state.categories.find((item) => item.key === state.activeCategory)?.name || "منتجات القسم");
   $("empty-state").hidden = products.length > 0;
   showProductsPaged(grid, products, state.keepShown || 0);
@@ -996,7 +1047,17 @@ function renderCheckoutItems() {
   }
   host.hidden = count === 0;
 }
-function openCheckout() { if (orderingBlocked()) { toast(closedSentence()); return; } closeCart(); renderCheckoutItems(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
+/* حالة الدفع بتتقال قبل الزرار: الزبون يعرف إنه هيدفع عند الاستلام وهو لسه بيقرا، مش بعد ما يبعت. */
+async function refreshPayNote() {
+  const note = $("checkout-paynote"); if (!note) return;
+  const available = await paymentAvailability();
+  if (available === null) { note.hidden = true; note.textContent = ""; return; }
+  note.hidden = false;
+  note.textContent = available
+    ? "الدفع بالكارت متاح بعد تسجيل الطلب."
+    : "الدفع عند الاستلام — المتجر مش مفعّل عنده الدفع أونلاين.";
+}
+function openCheckout() { if (orderingBlocked()) { toast(closedSentence()); return; } closeCart(); renderCheckoutItems(); refreshPayNote(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
 function lockCheckoutAfterOrder() {
   const form = $("checkout-form"); if (!form) return;
   for (const node of form.querySelectorAll("label, #submit-order")) node.hidden = true;
@@ -1051,26 +1112,57 @@ async function submitCheckout(event) {
   const form = new FormData(formElement);
   await refreshClosedState();
   if (orderingBlocked()) { const blocked = $("checkout-message"); blocked.className = "form-message error"; text(blocked, closedSentence()); return; } const entries = Array.from(state.cart, ([code, entry]) => ({ code, quantity: entry.quantity }));
-  const items = entries.map(({ code, quantity }) => ({ code, quantity }));
+  // الباركود هو المفتاح: مفتاح فايربيز بيتغير مع أي نسخة أو استرجاع للكتالوج، والباركود هو اللي
+  // بيفضل معناه واحد في نسخة الموقع وفي قاعدة المحل نفسها، فالسطر بيتبعت بالباركود. سطر من غير
+  // باركود مابيتعبتش، والزبون بيتقاله.
+  const items = entries.map(({ code, quantity }) => ({ code: String(code), quantity }));
+  const unidentified = entries.filter(({ code }) => !String(code || "").trim());
   const cancelToken = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`).replaceAll("-", "");
-  const total = entries.reduce((sum, entry) => sum + productPrice(state.cart.get(entry.code).product) * entry.quantity, 0);
   const button = $("submit-order"); const message = $("checkout-message"); state.busy = true; button.disabled = true; button.innerHTML = '<span class="spinner"></span> جارٍ إرسال الطلب'; message.className = "form-message"; text(message, "");
   try {
+    if (unidentified.length) throw new Error("في صنف في السلة ماقدرناش نحدده في كتالوج المتجر. شيله من السلة وجرّب تاني.");
     const createdAtUtc = new Date().toISOString();
-    const result = await createOrder({ customerName: String(form.get("customerName")).trim(), phone: String(form.get("phone")).trim(), address: String(form.get("address")).trim(), notes: String(form.get("notes") || "").trim(), items, status: "New", createdAtUtc, cancelToken });
-    const history = readOrderHistory(); history.unshift({ id: result.name, cancelToken, createdAtUtc, itemCount: entries.length, total, status: "New", phone: String(form.get("phone")).trim(), items: entries.map(({ code, quantity }) => ({ code, name: state.cart.get(code).product.name, quantity })) }); saveOrderHistory(history); renderOrderHistory();
-    const whatsapp = whatsappOrderLink(result.name, form, entries, total);
-    state.cart.clear(); renderCart(); text($("checkout-total"), money(total)); formElement.reset();
+    const order = await createOrder({
+      storeId,
+      customerName: String(form.get("customerName")).trim(),
+      phone: String(form.get("phone")).trim(),
+      address: String(form.get("address")).trim(),
+      notes: String(form.get("notes") || "").trim(),
+      items,
+      cancelToken
+    });
+    // الرقم اللي بيتعرض وبيتدفع هو رقم الخدمة زي ما رجع، مش جمع المتصفح.
+    const serverTotal = order.total;
+    const history = readOrderHistory(); history.unshift({ id: order.orderId, cancelToken, createdAtUtc, itemCount: entries.length, total: serverTotal, status: "New", phone: String(form.get("phone")).trim(), items: entries.map(({ code, quantity }) => ({ code, name: state.cart.get(code).product.name, quantity })) }); saveOrderHistory(history); renderOrderHistory();
+    const whatsapp = whatsappOrderLink(order.orderId, form, entries, serverTotal);
+    state.cart.clear(); renderCart(); text($("checkout-total"), money(serverTotal)); formElement.reset();
     // The order is in, so the fields and the send button are retired: a received order must not be
     // sendable twice, and what is left is the confirmation, its number and the way to «طلباتي».
     lockCheckoutAfterOrder(); showOrderPlacedButton();
+    // الطلب اتسجل، فالسطر اللي فوق الزرار (الدفع عند الاستلام) بقى مكرر: نفس الجملة بتيجي في التأكيد.
+    const preNote = $("checkout-paynote"); if (preNote) { preNote.hidden = true; preNote.textContent = ""; }
     message.className = "form-message success";
-    text(message, `تم استلام طلبك رقم ${String(result.name).slice(-7)}. يمكنك متابعة الطلب أو إلغاؤه من «طلباتي» ما دام قيد المراجعة.`);
+    text(message, `تم استلام طلبك رقم ${String(order.orderId).slice(-7)}. الإجمالي من المتجر ${money(serverTotal)}.`);
+    const paysOnline = !!(order.payment && order.payment.available === true);
+    const payNote = document.createElement("span"); payNote.className = "checkout-paynote";
+    payNote.textContent = paysOnline
+      ? "الدفع بالكارت بيبدأ دلوقتي، والطلب بيفضل غير مدفوع لحد ما البنك يأكد."
+      : "الدفع عند الاستلام: المتجر مش مفعّل عنده الدفع أونلاين.";
+    message.append(document.createElement("br"), payNote);
     // No WhatsApp number means the number the customer typed is the only way the shop can reach
     // them, so say that rather than leaving a confirmation with no channel at all.
     if (whatsapp) message.append(document.createElement("br"), whatsapp);
     else message.append(document.createElement("br"), noPhoneSentence());
-  } catch (error) { message.className = "form-message error"; text(message, error.message || "تعذر إرسال الطلب. حاول مرة أخرى."); }
+    if (paysOnline) await startPayment(order);
+  } catch (error) {
+    message.className = "form-message error";
+    text(message, error.message || "تعذر إرسال الطلب. حاول مرة أخرى.");
+    if (error && error.catalogueChanged) {
+      const refresh = document.createElement("button"); refresh.type = "button"; refresh.className = "checkout-refresh"; refresh.textContent = "حدّث السلة";
+      refresh.addEventListener("click", () => location.reload());
+      message.append(document.createElement("br"), refresh);
+    }
+  }
   finally { state.busy = false; button.disabled = false; button.textContent = "إرسال الطلب"; }
 }
 
