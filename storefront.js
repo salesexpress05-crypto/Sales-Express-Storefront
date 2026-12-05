@@ -838,10 +838,12 @@ function renderStoreInfo() {
   const name = (typeof st.storeName === "string" && st.storeName.trim()) || "المتجر";
   text($("sp-name"), name);
   if ($("sp-appbar-name")) text($("sp-appbar-name"), name);
-  const logo = $("sp-logo"); logo.textContent = "";
+  const logo = $("sp-logo"); logo.textContent = ""; logo.style.removeProperty("--sp-logo-url");
   const infoLogoSource = imageSource(st.logoBase64);
   if (infoLogoSource) {
     const i = document.createElement("img"); i.src = infoLogoSource; i.alt = `شعار ${name}`; logo.append(i);
+    // The tile behind the logo is the same picture, blurred, so a wide logo is shown whole instead of cropped to its middle.
+    logo.style.setProperty("--sp-logo-url", "url(" + JSON.stringify(infoLogoSource) + ")");
     const bi = $("sp-banner-img"); bi.src = infoLogoSource; bi.hidden = false;
   } else logo.textContent = name.charAt(0);
   const cats = state.categories.map((c) => String(c.name || "").trim()).filter(Boolean);
