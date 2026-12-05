@@ -1209,10 +1209,16 @@ async function loadStore() {
     console.log("SE-STAGE","batch-done");
     // Read after the store's own nodes, not beside them: these two are optional and must never delay or
     // block the shop from loading. Absent means visible and no offer.
-    const offersData = null, visibilityData = null; // PROBE: reads disabled
-    state.offers = offersData && typeof offersData === "object" ? offersData : {};
+    // Optional nodes: absent means visible and no offer. Normalise here, at the boundary, so nothing
+    // downstream can meet a shape it does not expect.
+    const asMap = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
+    const [offersData, visibilityData] = await Promise.all([
+      read(`${root}/offers`).catch(() => null),
+      read(`${root}/siteVisibility`).catch(() => null)
+    ]);
+    state.offers = asMap(offersData);
     console.log("SE-STAGE","offers-read-done");
-    state.siteVisibility = visibilityData && typeof visibilityData === "object" ? visibilityData : {};
+    state.siteVisibility = asMap(visibilityData);
     // A full first page means there may be more: fetch the rest behind the first paint.
     state.partial = Object.keys(productData || {}).length >= FIRST_PAGE;
     const restPromise = state.partial ? read(`${root}/products`) : null;
@@ -1246,7 +1252,7 @@ async function loadStore() {
     } catch (err) { console.error("SE-PRODUCTS-FAIL", err && (err.stack || err.message || err)); throw err; }
     console.log("SE-STAGE","filter-done", state.products.length);
     console.log("SE-STAGE","apply-offers");
-    // applyOffers();
+    applyOffers();
     console.log("SE-STAGE","offers-applied");
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
     console.log("SE-STAGE","pre-paint", state.products.length); setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart(); console.log("SE-STAGE","painted", document.querySelectorAll(".product-card").length);
@@ -1294,7 +1300,7 @@ async function loadStore() {
       restPromise.then((all) => {
         state.products = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[item.key] && state.siteVisibility[item.key].visible === false));
     console.log("SE-STAGE","apply-offers");
-        // applyOffers();
+        applyOffers();
     console.log("SE-STAGE","offers-applied");
         state.partial = false;
         state.keepShown = productPager ? productPager.shown() : 0;
