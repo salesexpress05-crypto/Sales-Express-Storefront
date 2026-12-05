@@ -426,6 +426,13 @@ function setBrand() {
   $("header-brand").href = "#products";
   $("header-brand").setAttribute("aria-label", `الانتقال إلى منتجات ${name}`);
   const headerLogo = $("header-logo"); headerLogo.hidden = !hasLogo;
+  // A shop's logo is often a wide banner, not a square mark: 720x95 inside a 48px square renders as
+  // a hairline. A wide logo gets a wide tile, and the banner's own wordmark replaces the text name
+  // instead of being repeated next to it.
+  headerLogo.classList.remove("is-wide");
+  const markWideLogo = () => { const ratio = headerLogo.naturalHeight ? headerLogo.naturalWidth / headerLogo.naturalHeight : 1; headerLogo.classList.toggle("is-wide", ratio >= 3); };
+  headerLogo.addEventListener("load", markWideLogo);
+  if (headerLogo.complete && headerLogo.naturalWidth) markWideLogo();
   if (hasLogo) { headerLogo.src = logoSource; headerLogo.alt = `شعار ${name}`; headerLogo.style.setProperty("--sp-logo-url", "url(" + JSON.stringify(logoSource) + ")"); }
   const headerName = $("header-brand-name"); headerName.className = "store-brand-name"; text(headerName, name);
   text($("header-brand-subtitle"), "التسوق الإلكتروني");
