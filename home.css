@@ -2049,3 +2049,28 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
 .store-logo { position: relative; padding: 0; background: #eef2f8; }
 .store-logo::before { content: ""; position: absolute; inset: -8px; background: var(--logo-url, none) center / cover no-repeat; filter: blur(9px) saturate(1.1); }
 .store-logo img { position: relative; z-index: 1; border-radius: 0; }
+
+/* v5.251: on a laptop the directory is a grid, not one card per row. Two columns from 900px, three from 1400px,
+   one column on phones. The card keeps the shape it has on a phone (logo, name, area, counts, actions, open
+   button), so a shop looks the same whichever way someone arrives; only the number of columns changes. */
+@media (min-width: 900px) {
+  .stores-grid,
+  body.app-mode #stores-grid.stores-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 1100px;
+    gap: 12px;
+    align-items: stretch;
+    margin-inline: auto;
+  }
+  body.app-mode .stores-grid .store-card { align-items: start; padding-block: 14px; padding-inline: 16px; }
+  body.app-mode .stores-grid .store-meta { flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; }
+  body.app-mode .stores-grid .store-meta > strong { white-space: normal; overflow: visible; text-overflow: clip; }
+  body.app-mode .stores-grid .store-place,
+  body.app-mode .stores-grid .store-facts { flex: 1 0 100%; white-space: normal; }
+  body.app-mode .stores-grid .store-acts { flex: 1 0 100%; margin-top: 6px; }
+}
+@media (min-width: 1400px) {
+  .stores-grid,
+  body.app-mode #stores-grid.stores-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1360px; }
+}
