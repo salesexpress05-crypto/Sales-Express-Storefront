@@ -885,6 +885,7 @@ function whatsappNumber(raw) {
   if (digits.startsWith("0")) digits = "20" + digits.replace(/^0+/, "");
   return digits.length >= 10 && digits.length <= 15 ? digits : "";
 }
+function noPhoneSentence() { const line = document.createElement("span"); line.className = "no-phone-note"; line.textContent = "المتجر هيتواصل معاك على الرقم اللي كتبته."; return line; }
 function whatsappOrderLink(orderId, form, entries, total) {
   const number = whatsappNumber(state.settings?.phoneNumber);
   if (!number || !orderId) return null;
@@ -922,7 +923,10 @@ async function submitCheckout(event) {
     const history = readOrderHistory(); history.unshift({ id: result.name, cancelToken, createdAtUtc, itemCount: entries.length, total, status: "New", phone: String(form.get("phone")).trim(), items: entries.map(({ code, quantity }) => ({ code, name: state.cart.get(code).product.name, quantity })) }); saveOrderHistory(history); renderOrderHistory();
     const whatsapp = whatsappOrderLink(result.name, form, entries, total);
     state.cart.clear(); renderCart(); formElement.reset(); message.className = "form-message success"; text(message, "تم استلام طلبك. يمكنك متابعة الطلب أو إلغاؤه من «طلباتي» ما دام قيد المراجعة.");
+    // No WhatsApp number means the number the customer typed is the only way the shop can reach
+    // them, so say that rather than leaving a confirmation with no channel at all.
     if (whatsapp) message.append(document.createElement("br"), whatsapp);
+    else message.append(document.createElement("br"), noPhoneSentence());
     setTimeout(closeCheckout, 2800);
   } catch (error) { message.className = "form-message error"; text(message, error.message || "تعذر إرسال الطلب. حاول مرة أخرى."); }
   finally { state.busy = false; button.disabled = false; button.textContent = "إرسال الطلب"; }
