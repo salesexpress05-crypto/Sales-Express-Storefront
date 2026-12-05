@@ -84,6 +84,8 @@ function renderPreview() {
     ? (target === "product" || target === "category" ? `تمام: السعر هيبقى ${money(verdict.price)} بدل ${money(base)}.` : `تمام: أرخص منتج في المتجر هيبقى ${money(verdict.price)} بدل ${money(base)}.`)
     : verdict.why || "";
   box.className = verdict.ok ? "verdict ok" : "verdict bad";
+  const save = $("save");
+  if (save) save.disabled = !(verdict.ok && signedIn());
 }
 
 function fillSelectors() {
@@ -173,11 +175,91 @@ function syncTargets() {
   $("product-wrap").hidden = $("target").value !== "product";
   $("category-wrap").hidden = $("target").value !== "category";
 }
+/* ---------- الدخول والحفظ ----------
+   التاجر بيدخل بنفس البريد وكلمة المرور اللي بيدخل بيهم على الكاشير، من نفس مشروع Firebase،
+   فالكتابة بتتم بنفس الهوية اللي القواعد بتعرفها. مفيش مفتاح متجر في الصفحة ومفيش حساب تاني. */
+const apiKey = window.firebaseApiKey || "";
+const auth = { token: "", email: "", uid: "", expiresAt: 0 };
+
+function authMessage(code) {
+  const map = {
+    EMAIL_NOT_FOUND: "مفيش حساب بالبريد ده.",
+    INVALID_PASSWORD: "كلمة المرور غلط.",
+    INVALID_LOGIN_CREDENTIALS: "البريد أو كلمة المرور غلط.",
+    INVALID_EMAIL: "البريد مكتوب غلط.",
+    USER_DISABLED: "الحساب ده موقوف.",
+    TOO_MANY_ATTEMPTS_TRY_LATER: "محاولات كتير. جرّب بعد شوية.",
+    MISSING_PASSWORD: "اكتب كلمة المرور.",
+    API_KEY_INVALID: "إعداد المشروع ناقص (المفتاح العام)."
+  };
+  return map[code] || (code ? `تعذر الدخول (${code}).` : "تعذر الدخول.");
+}
+
+async function signIn() {
+  const email = $("auth-email").value.trim(), password = $("auth-password").value;
+  const box = $("auth-state");
+  if (!apiKey) { box.textContent = "المفتاح العام للمشروع مش محمّل، فالدخول مش ممكن."; return; }
+  if (!email || !password) { box.textContent = "اكتب البريد وكلمة المرور."; return; }
+  box.textContent = "بنسجّل الدخول…";
+  try {
+    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(authMessage(data && data.error && data.error.message));
+    auth.token = String(data.idToken || ""); auth.email = String(data.email || email); auth.uid = String(data.localId || "");
+    auth.expiresAt = Date.now() + (Number(data.expiresIn) || 3600) * 1000;
+    $("auth-password").value = "";
+    box.textContent = `داخل باسم ${auth.email}. الحفظ متاح.`;
+    box.className = "verdict ok";
+    renderPreview();
+  } catch (error) {
+    box.textContent = error.message || "تعذر الدخول.";
+    box.className = "verdict bad";
+  }
+}
+function signedIn() { return !!auth.token && Date.now() < auth.expiresAt - 60000; }
+
+function toIso(local) { if (!local) return ""; const d = new Date(local); return Number.isFinite(d.getTime()) ? d.toISOString() : ""; }
+
+async function saveOffer() {
+  if (!signedIn()) { $("save-note").textContent = "سجّل الدخول الأول."; return; }
+  const target = $("target").value;
+  const product = chosenProduct();
+  const base = target === "product" ? basePriceFor(product) : target === "category"
+    ? (state.categories.find((c) => c.key === $("category").value) || {}).basePrice || 0
+    : Math.min.apply(null, state.products.map(basePriceFor).filter((n) => n > 0));
+  const verdict = evaluateOffer(base, draft());
+  if (!verdict.ok) { $("verdict").className = "verdict bad"; $("verdict").textContent = verdict.why; return; }
+  const d = draft();
+  const offer = { kind: d.kind, value: Number(d.value), endsAt: toIso(d.endsAt), text: d.text, updatedAtUtc: new Date().toISOString(), updatedBy: auth.email };
+  if (d.startsAt) offer.startsAt = toIso(d.startsAt);
+  const path = target === "product" ? `offers/${product.key}` : target === "category" ? `offers/_category/${$("category").value}` : "offers/_shop";
+  $("save").disabled = true; $("save-note").textContent = "بنحفظ…";
+  try {
+    const response = await fetch(`${dbBase}/storefrontPublic/${state.store}/${path}.json?auth=${encodeURIComponent(auth.token)}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(offer)
+    });
+    if (response.status === 401 || response.status === 403) throw new Error("الحساب ده مش مسموح له يكتب على المتجر ده.");
+    if (!response.ok) throw new Error(`Firebase رفض الحفظ (${response.status}).`);
+    await loadStore();
+    $("save-note").textContent = "اتحفظ. الزبون هيشوف العرض الجديد على طول.";
+    $("save-note").className = "verdict ok";
+  } catch (error) {
+    $("save-note").textContent = error.message || "تعذر الحفظ.";
+    $("save-note").className = "verdict bad";
+  } finally { $("save").disabled = !signedIn(); }
+}
+
 for (const id of ["target", "product", "category", "kind", "value", "starts", "ends", "text"]) {
   $(id).addEventListener("input", () => { syncTargets(); renderPreview(); });
 }
 syncTargets();
 $("load").addEventListener("click", loadStore);
+$("auth-signin").addEventListener("click", signIn);
+$("save").addEventListener("click", saveOffer);
+if (!apiKey) { $("auth-state").textContent = "المفتاح العام للمشروع مش محمّل في الصفحة، فالدخول مش ممكن."; }
 $("store-key").addEventListener("keydown", (event) => { if (event.key === "Enter") loadStore(); });
 const fromUrl = new URLSearchParams(location.search).get("store") || "";
 if (fromUrl) { $("store-key").value = fromUrl; loadStore(); }

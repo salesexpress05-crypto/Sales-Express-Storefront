@@ -375,27 +375,17 @@ function makeClickable(card) {
   }
   function load() {
     if (loading || done || !base()) return; loading = true; more.disabled = true; failed = false; if (!items.length) skeletons();
-    // The store list comes from the stores themselves: every key under storefrontPublic, plus any directory
-    // entry that exists but has no public node yet. Nobody has to add a store by hand for it to appear.
-    Promise.all([
-      get("storefrontPublic.json?shallow=true").catch(function () { return null; }),
-      get("storefrontDirectory.json").catch(function (e) { if (e && (e.code === 401 || e.code === 403)) throw e; return null; })
-    ]).then(function (res) {
-      var dir = res[1] && typeof res[1] === "object" ? res[1] : {};
-      var seen = {}, keys = [];
-      Object.keys(res[0] && typeof res[0] === "object" ? res[0] : {}).forEach(function (k) { if (safeId.test(k) && !seen[k]) { seen[k] = 1; keys.push(k); } });
-      Object.keys(dir).forEach(function (k) { if (safeId.test(k) && !seen[k]) { seen[k] = 1; keys.push(k); } });
-      keys.sort();
+    // A shop appears here only because its owner opened a storefront on purpose: the directory entry is the
+    // owner's own act, not a side effect of having a cashier. No entry means not listed, and an entry marked
+    // hidden means the owner closed the shop window and disappears with its products.
+    get("storefrontDirectory.json").catch(function (e) { if (e && (e.code === 401 || e.code === 403)) throw e; return null; }).then(function (data) {
+      var dir = data && typeof data === "object" ? data : {};
+      var keys = Object.keys(dir).filter(function (k) { return safeId.test(k) && dir[k] && dir[k].hidden !== true; }).sort();
       if (lastKey) keys = keys.filter(function (k) { return k > lastKey; });
       var page = keys.slice(0, PAGE);
       if (page.length < PAGE) done = true;
       var jobs = [];
-      page.forEach(function (k) {
-        lastKey = k;
-        var v = dir[k];
-        if (v && v.hidden === true) return;             // an explicit opt-out still wins
-        jobs.push(enrich(k, v || null));
-      });
+      page.forEach(function (k) { lastKey = k; jobs.push(enrich(k, dir[k])); });
       return Promise.all(jobs).then(function (rows) { rows.forEach(function (r) { if (r) items.push(r); }); fillCats(); fillAreas(); render(); });
     }).catch(function (e) {
       failed = true; grid.textContent = "";
