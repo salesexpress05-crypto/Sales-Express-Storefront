@@ -128,8 +128,12 @@ function renderProduct(product, storeName, related, closed) {
   const priceLine = element("div", "detail-price-line");
   const basePrice = Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0);
   const offerPrice = Number(product.offerPrice) > 0 ? Number(product.offerPrice) : 0;
-  priceLine.append(element("strong", "detail-price", money(offerPrice || basePrice)));
-  if ((offerPrice || Number(product.discountPrice) > 0) && basePrice > (offerPrice || basePrice)) priceLine.append(element("del", "detail-old-price", money(basePrice)));
+  const shownPrice = offerPrice || basePrice;
+  // With an offer the struck price is what the shopper would pay today; without one it is the shop's own
+  // full price when the product already carries a discount. Dropping either case hides a real comparison.
+  const strikePrice = offerPrice ? basePrice : (Number(product.discountPrice) > 0 ? Number(product.price || 0) : 0);
+  priceLine.append(element("strong", "detail-price", money(shownPrice)));
+  if (strikePrice > shownPrice) priceLine.append(element("del", "detail-old-price", money(strikePrice)));
   if (offerPrice && product.offerText) priceLine.append(element("p", "detail-offer-text", String(product.offerText)));
   const fullDescription = [product.description, product.notes, product.details, product.specifications].map(publicDescription).filter((value, index, all) => value && all.indexOf(value) === index).join("\n\n");
   // No description, no block: an empty product reads as a name, a photo and a price, not as a shop with nothing in it.
