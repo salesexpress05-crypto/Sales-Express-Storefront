@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة العروض | Sales Express</title>
+<link rel="stylesheet" href="control.css">
+<link rel="icon" href="assets/sales-express.ico">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <strong>لوحة العروض</strong>
+    <span id="store-label" class="muted">جارٍ التحميل…</span>
+    <a class="back" href="./">المتجر</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2>المتجر</h2>
+    <div class="row">
+      <label>مفتاح المتجر
+        <input id="store-key" dir="ltr" placeholder="s_..." autocomplete="off">
+      </label>
+      <button id="load" class="btn">تحميل</button>
+    </div>
+    <p id="load-state" class="muted small"></p>
+  </section>
+
+  <section class="card">
+    <h2>عرض جديد</h2>
+    <div class="grid">
+      <label>ينطبق على
+        <select id="target">
+          <option value="product">منتج واحد</option>
+          <option value="category">قسم كامل</option>
+          <option value="shop">المتجر كله</option>
+        </select>
+      </label>
+      <label id="product-wrap">المنتج
+        <select id="product"></select>
+      </label>
+      <label id="category-wrap" hidden>القسم
+        <select id="category"></select>
+      </label>
+      <label>نوع الخصم
+        <select id="kind">
+          <option value="amount">سعر جديد</option>
+          <option value="percent">نسبة خصم %</option>
+        </select>
+      </label>
+      <label>القيمة
+        <input id="value" type="number" inputmode="decimal" min="0" step="0.01" placeholder="16">
+      </label>
+      <label>يبدأ
+        <input id="starts" type="datetime-local">
+      </label>
+      <label>ينتهي <span class="req">مطلوب</span>
+        <input id="ends" type="datetime-local">
+      </label>
+    </div>
+    <label class="wide">كلام يظهر تحت السعر (اختياري، ١٤٠ حرفاً)
+      <input id="text" maxlength="140" placeholder="عرض الأسبوع: خصم ٢٠٪">
+    </label>
+    <p id="verdict" class="verdict" hidden></p>
+    <div class="actions">
+      <button id="save" class="btn primary" disabled>حفظ العرض</button>
+      <span id="save-note" class="muted small">الحفظ يمر بالسيرفر. الجزء ده من السيرفر لسه ما وصلش، فالحفظ مقفول.</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>زي ما الزبون هيشوفها</h2>
+    <div class="preview">
+      <div class="p-card">
+        <div class="p-image"><span>صورة المنتج</span></div>
+        <div class="p-info">
+          <span class="p-cat" id="pv-cat">قسم</span>
+          <strong class="p-name" id="pv-name">اسم المنتج</strong>
+          <div class="p-price">
+            <b id="pv-price">0.00 ج.م</b>
+            <del id="pv-old" hidden>0.00 ج.م</del>
+          </div>
+          <p class="p-offer" id="pv-text" hidden></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>العروض الموجودة</h2>
+    <p id="list-state" class="muted small">لسه ما اتحملش.</p>
+    <div id="offer-list" class="list"></div>
+  </section>
+</main>
+
+<script src="firebase-config.js"></script>
+<script src="control.js"></script>
+</body>
+</html>
