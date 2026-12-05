@@ -90,6 +90,10 @@ async function refreshOrderStatuses() {
       if (status && typeof status.status === "string" && order.status !== status.status) {
         order.status = status.status; order.updatedAtUtc = status.updatedAtUtc || order.updatedAtUtc; changed = true;
       }
+      // The shop's own points balance for this customer, published on the order node by the till. It is here, and
+      // not behind a phone lookup, because this node is keyed by an order id only this browser holds.
+      const points = status && typeof status.pointsBalance === "number" ? status.pointsBalance : null;
+      if (points !== null && order.pointsBalance !== points) { order.pointsBalance = points; changed = true; }
       const cancelNote = status && (typeof status.cancelReason === "string" ? status.cancelReason : (typeof status.storeNote === "string" ? status.storeNote : null));
       if (cancelNote !== null && order.storeNote !== cancelNote) { order.storeNote = cancelNote; changed = true; }
     } catch { /* The receipt stays available locally when the customer is offline. */ }
@@ -135,6 +139,11 @@ function renderOrderHistory() {
     const meta = document.createElement("p"); meta.className = "history-meta";
     meta.textContent = `${new Date(order.createdAtUtc).toLocaleString("ar-EG-u-nu-latn")} · ${order.itemCount} صنف · ${money(order.total)}`;
     details.append(meta);
+    if (typeof order.pointsBalance === "number" && order.pointsBalance > 0) {
+      const points = document.createElement("p"); points.className = "history-meta";
+      points.textContent = `نقاطك في المحل: ${order.pointsBalance.toLocaleString("ar-EG-u-nu-latn")}`;
+      details.append(points);
+    }
     const items = Array.isArray(order.items) ? order.items : [];
     if (items.length) {
       const strip = document.createElement("div"); strip.className = "history-thumbs";
