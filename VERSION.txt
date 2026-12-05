@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.44 (20261204ce)
-updated: 2026-12-04
-notes: images extracted to media/ with content-addressed names, page accepts both shapes, catalog imageUrl per product
+version: v5.45 (20261205 3a4ab1c)
+updated: 2026-12-05
+notes: closed-store notice, reason and directory tag; product page closed state; Latin digits for prices, counters and dates; one directory read on a cold load; footer clears the sticky bar
