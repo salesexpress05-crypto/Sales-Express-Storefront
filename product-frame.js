@@ -118,7 +118,8 @@ function renderProduct(product, storeName, related) {
   const info = element("section", "detail-info");
   const category = element("span", "detail-category", product.categoryName || "منتجات المتجر");
   const title = element("h1", "detail-title", product.name || "منتج");
-  const code = element("p", "detail-code", `كود المنتج: ${product.code || "—"}`);
+  // The product code is the barcode. It stays in the data, the cart and the links, but a shopper has no use for
+  // a 13-digit number, so it is not shown.
   const priceLine = element("div", "detail-price-line"); const price = Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); priceLine.append(element("strong", "detail-price", money(price))); if (Number(product.discountPrice) > 0) priceLine.append(element("del", "detail-old-price", money(product.price)));
   const fullDescription = [product.description, product.notes, product.details, product.specifications].map(publicDescription).filter((value, index, all) => value && all.indexOf(value) === index).join("\n\n");
   // No description, no block: an empty product reads as a name, a photo and a price, not as a shop with nothing in it.
@@ -147,7 +148,7 @@ function renderProduct(product, storeName, related) {
   ask.addEventListener("click", () => send("ask-product", product.code));
   // No description means no description block and no divider: a rule with nothing under it reads like a failed load.
   if (!description) info.classList.add("detail-compact");
-  info.append(category, title, code, priceLine, ...(description ? [description, rule] : []), store);
+  info.append(category, title, priceLine, ...(description ? [description, rule] : []), store);
   const videoUrl = safeVideoUrl(product.videoUrl);
   if (videoUrl) { const videoBlock = element("section", "detail-video-block"); videoBlock.append(element("h2", "", "فيديو المنتج")); const video = document.createElement("video"); video.controls = true; video.playsInline = true; video.preload = "metadata"; video.src = videoUrl; videoBlock.append(video); info.append(videoBlock); }
   info.append(stepper, add, share, ask); content.append(gallery, info);
