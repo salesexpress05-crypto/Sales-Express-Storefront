@@ -940,14 +940,50 @@ function renderCheckoutItems() {
   }
   host.hidden = count === 0;
 }
-function openCheckout() { if (orderingBlocked()) { toast(closedSentence()); return; } closeCart(); renderCheckoutItems(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); }
+/* The shop's points balance at checkout. It is never a phone-to-points lookup: the phone is only
+   compared with the orders this browser itself placed, and the balance is read from that order's
+   own status node. An order id that is not in this browser's history is never asked about, so one
+   browser cannot read another customer's points. Three answers, and they are never confused:
+   a number (0 included, meaning the customer has none), or "غير معروف" with no number at all,
+   which is what a phone that never ordered here and a node with no balance both get. */
+function phoneKey(value) {
+  let digits = String(value == null ? "" : value).replace(/\D+/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("20") && digits.length === 12) digits = "0" + digits.slice(2);
+  return digits;
+}
+let checkoutPointsToken = 0;
+function paintCheckoutPoints(points) {
+  const line = $("checkout-points"); if (!line) return;
+  line.hidden = false;
+  line.classList.toggle("is-unknown", points === null);
+  text(line, points === null ? "رصيد النقاط: غير معروف دلوقتي" : `رصيد النقاط: ${points.toLocaleString("ar-EG-u-nu-latn")} نقطة`);
+}
+async function refreshCheckoutPoints() {
+  const line = $("checkout-points"); const form = $("checkout-form"); if (!line || !form) return;
+  const token = ++checkoutPointsToken;
+  const field = form.elements.phone;
+  const key = phoneKey(field ? field.value : "");
+  if (key.length < 6) { line.hidden = true; text(line, ""); return; }
+  const order = readOrderHistory().find((entry) => phoneKey(entry.phone) === key);
+  if (!order) { paintCheckoutPoints(null); return; }
+  let points = null;
+  try {
+    const status = await read(`storefrontOrderStatus/${storeId}/${encodeURIComponent(order.id)}`);
+    if (status && typeof status.pointsBalance === "number" && Number.isFinite(status.pointsBalance)) points = status.pointsBalance;
+  } catch { points = null; }
+  if (token !== checkoutPointsToken) return;
+  paintCheckoutPoints(points);
+}
+function openCheckout() { if (orderingBlocked()) { toast(closedSentence()); return; } closeCart(); renderCheckoutItems(); $("checkout-overlay").hidden = false; $("checkout-modal").classList.add("open"); $("checkout-modal").setAttribute("aria-hidden", "false"); document.body.classList.add("lock-scroll"); $("checkout-modal").querySelector("input")?.focus(); refreshCheckoutPoints(); }
 function lockCheckoutAfterOrder() {
   const form = $("checkout-form"); if (!form) return;
-  for (const node of form.querySelectorAll("label, #submit-order")) node.hidden = true;
+  for (const node of form.querySelectorAll("label, #submit-order, #checkout-points")) node.hidden = true;
 }
 function unlockCheckoutAfterOrder() {
   const form = $("checkout-form"); if (!form) return;
   for (const node of form.querySelectorAll("label, #submit-order")) node.hidden = false;
+  const pointsLine = $("checkout-points"); if (pointsLine) { pointsLine.hidden = true; text(pointsLine, ""); }
   const placed = $("order-placed-actions"); if (placed) placed.remove();
 }
 function showOrderPlacedButton() {
@@ -1005,6 +1041,7 @@ async function submitCheckout(event) {
     const history = readOrderHistory(); history.unshift({ id: result.name, cancelToken, createdAtUtc, itemCount: entries.length, total, status: "New", phone: String(form.get("phone")).trim(), items: entries.map(({ code, quantity }) => ({ code, name: state.cart.get(code).product.name, quantity })) }); saveOrderHistory(history); renderOrderHistory();
     const whatsapp = whatsappOrderLink(result.name, form, entries, total);
     state.cart.clear(); renderCart(); text($("checkout-total"), money(total)); formElement.reset();
+    const clearedPoints = $("checkout-points"); if (clearedPoints) { clearedPoints.hidden = true; text(clearedPoints, ""); }
     // The order is in, so the fields and the send button are retired: a received order must not be
     // sendable twice, and what is left is the confirmation, its number and the way to «طلباتي».
     lockCheckoutAfterOrder(); showOrderPlacedButton();
@@ -1278,6 +1315,8 @@ if ($("sp-sort")) $("sp-sort").addEventListener("change", renderProducts);
 $("cart-open").addEventListener("click", openCart); $("cart-close").addEventListener("click", closeCart); $("cart-overlay").addEventListener("click", closeCart);
 $("checkout-open").addEventListener("click", openCheckout); $("checkout-close").addEventListener("click", closeCheckout); $("checkout-overlay").addEventListener("click", closeCheckout);
 $("checkout-form").addEventListener("submit", submitCheckout);
+let checkoutPointsTimer = 0;
+$("checkout-form").elements.phone?.addEventListener("input", () => { window.clearTimeout(checkoutPointsTimer); checkoutPointsTimer = window.setTimeout(refreshCheckoutPoints, 350); });
 $("orders-open").addEventListener("click", () => { renderOrderHistory(); refreshOrderStatuses(); $("customer-orders").hidden = false; $("customer-orders").scrollIntoView({ behavior: "smooth", block: "center" }); });
 $("orders-close").addEventListener("click", () => { $("customer-orders").hidden = true; });
 $("categories-open").addEventListener("click", () => { const panel = $("category-panel"); panel.hidden = !panel.hidden; $("categories-open").setAttribute("aria-expanded", String(!panel.hidden)); if (!panel.hidden) { $("category-search-input").value = ""; renderCategories(); $("category-search-input").focus(); } });
