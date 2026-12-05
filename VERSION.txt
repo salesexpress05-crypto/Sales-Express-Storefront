@@ -1,4 +1,4 @@
 Sales Express Storefront source
-version: v5.45 (20261205)
+version: v5.46 (20261205)
 updated: 2026-12-05
-notes: closed-store notice, reason and directory tag; product page closed state; Latin digits for prices, counters and dates; one directory read on a cold load; footer clears the sticky bar
+notes: closed-store notice with reason and time on the store page and a refusal in the checkout; a failed status read is reported as unreadable, never as a closed shop; the directory hides shops the admin suspended or banned; checkout and order-tracking pages built against the shop server (unlinked until payment exists); deploy steps in docs/DEPLOY.md
