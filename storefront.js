@@ -430,7 +430,18 @@ function setBrand() {
   // a hairline. A wide logo gets a wide tile, and the banner's own wordmark replaces the text name
   // instead of being repeated next to it.
   headerLogo.classList.remove("is-wide");
-  const markWideLogo = () => { const ratio = headerLogo.naturalHeight ? headerLogo.naturalWidth / headerLogo.naturalHeight : 1; headerLogo.classList.toggle("is-wide", ratio >= 3); };
+  const markWideLogo = () => {
+    const w = headerLogo.naturalWidth, h = headerLogo.naturalHeight;
+    const ratio = h ? w / h : 1;
+    const wide = ratio >= 3;
+    // Past about 12:1 the artwork cannot be read at header size, so the strip becomes a mark and the
+    // store name keeps its place instead of being replaced by an unreadable band.
+    const strip = ratio >= 12;
+    headerLogo.classList.toggle("is-wide", wide);
+    headerLogo.classList.toggle("is-strip", strip);
+    // A small logo is never blown up past twice its own width just because the tile allows 190px.
+    headerLogo.style.setProperty("--sp-logo-max", wide ? Math.max(88, Math.min(190, w * 2)) + "px" : "190px");
+  };
   headerLogo.addEventListener("load", markWideLogo);
   if (headerLogo.complete && headerLogo.naturalWidth) markWideLogo();
   if (hasLogo) { headerLogo.src = logoSource; headerLogo.alt = `شعار ${name}`; headerLogo.style.setProperty("--sp-logo-url", "url(" + JSON.stringify(logoSource) + ")"); }
