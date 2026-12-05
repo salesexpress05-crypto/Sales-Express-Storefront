@@ -1239,8 +1239,11 @@ async function loadStore() {
     }
     rememberStore(storeId); recordRecentStore(storeId, state.settings.storeName); pinStoreUrl(storeId);
     state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).filter((category) => !isTestCategoryName(category.name)).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+    console.log("SE-VIS", typeof state.siteVisibility, String(JSON.stringify(state.siteVisibility||null)).slice(0,60), typeof productData);
     console.log("SE-STAGE","filter-start");
-    state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[key] && state.siteVisibility[key].visible === false));
+    try {
+    state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[item.key] && state.siteVisibility[item.key].visible === false));
+    } catch (err) { console.error("SE-PRODUCTS-FAIL", err && (err.stack || err.message || err)); throw err; }
     console.log("SE-STAGE","filter-done", state.products.length);
     console.log("SE-STAGE","apply-offers");
     // applyOffers();
@@ -1289,7 +1292,7 @@ async function loadStore() {
     });
     if (restPromise) {
       restPromise.then((all) => {
-        state.products = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[key] && state.siteVisibility[key].visible === false));
+        state.products = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[item.key] && state.siteVisibility[item.key].visible === false));
     console.log("SE-STAGE","apply-offers");
         // applyOffers();
     console.log("SE-STAGE","offers-applied");
