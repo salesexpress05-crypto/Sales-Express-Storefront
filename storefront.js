@@ -1239,8 +1239,12 @@ async function loadStore() {
     }
     rememberStore(storeId); recordRecentStore(storeId, state.settings.storeName); pinStoreUrl(storeId);
     state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).filter((category) => !isTestCategoryName(category.name)).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+    console.log("SE-STAGE","filter-start");
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[key] && state.siteVisibility[key].visible === false));
+    console.log("SE-STAGE","filter-done", state.products.length);
+    console.log("SE-STAGE","apply-offers");
     // applyOffers();
+    console.log("SE-STAGE","offers-applied");
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
     console.log("SE-STAGE","pre-paint", state.products.length); setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart(); console.log("SE-STAGE","painted", document.querySelectorAll(".product-card").length);
     try { applyClosed(dirEntry); } catch (e) { /* the closed banner is optional */ }
@@ -1286,7 +1290,9 @@ async function loadStore() {
     if (restPromise) {
       restPromise.then((all) => {
         state.products = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[key] && state.siteVisibility[key].visible === false));
+    console.log("SE-STAGE","apply-offers");
         // applyOffers();
+    console.log("SE-STAGE","offers-applied");
         state.partial = false;
         state.keepShown = productPager ? productPager.shown() : 0;
         renderProducts(); state.keepShown = 0;
