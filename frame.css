@@ -126,3 +126,6 @@ p,span,small{color:#b7c2cd}
 /* A phone is narrower than the row of related cards. The row scrolls sideways inside the page instead of
    widening the whole detail column, which used to push the photo and the buy button off the screen. */
 @media(max-width:650px){.product-detail-content{grid-template-columns:minmax(0,1fr)}.detail-info,.detail-gallery,.detail-related{min-width:0}.detail-related-row{max-width:100%}}
+
+/* No description: keep 10px of air between the price and the store pill, so the card still reads as one block. */
+.detail-compact .detail-store-line{margin-top:10px}

@@ -23,6 +23,11 @@
     psearchEl.textContent = "";
     if (!q) { psearchEl.hidden = true; psQuery = ""; psRows = null; return; }
     psearchEl.hidden = false;
+    if (psRunning && psRows && psRows.length) {
+      renderPSearchRows(q);
+      psearchEl.append(el("p", "stores-psearch-status", "بيدوّر في باقي المتاجر…"));
+      return;
+    }
     if (psRunning) {
       var sk = el("div", "stores-psearch-store stores-psearch-skel"); sk.setAttribute("aria-hidden", "true");
       var skName = el("div", "sk-line"); skName.style.maxWidth = "140px";
@@ -40,8 +45,12 @@
   function runPSearch(q) {
     if (psRunning || !items.length) return;
     psRunning = true; psQuery = q; psRows = null; renderPSearch(); render();
-    Promise.all(items.map(function (s) {
-      if (prodCache[s.key] !== undefined) return Promise.resolve({ s: s, prods: prodCache[s.key] });
+    var nq = normQ(q);
+    var matchRow = function (s, prods) {
+      return { s: s, prods: prods, matches: prods ? prods.filter(function (p) { return normQ(p.name + " " + p.cat + " " + p.code).indexOf(nq) > -1; }) : null };
+    };
+    var fetchOne = function (s) {
+      if (prodCache[s.key] !== undefined) return Promise.resolve(matchRow(s, prodCache[s.key]));
       return get("storefrontPublic/" + encodeURIComponent(s.key) + "/products.json").then(function (data) {
         var arr = [];
         if (data && typeof data === "object") Object.keys(data).forEach(function (pk) {
@@ -50,17 +59,22 @@
           var full = Number(v.price || 0), sale = Number(v.discountPrice || 0);
           arr.push({ key: pk, code: str(v.code, 40), name: str(v.name, 90), cat: str(v.categoryName, 40), tag: priceTag(v), img: imgs[0] || "", full: full, sale: sale > 0 ? sale : 0, off: full > 0 && sale > 0 && sale < full ? Math.round((1 - sale / full) * 100) : 0 });
         });
-        prodCache[s.key] = arr; return { s: s, prods: arr };
-      }).catch(function () { prodCache[s.key] = null; return { s: s, prods: null }; });
-    })).then(function (rows) {
-      var nq = normQ(q);
-      psRunning = false;
-      psRows = rows.map(function (r) {
-        if (!r.prods) return { s: r.s, matches: null };
-        return { s: r.s, matches: r.prods.filter(function (p) { return normQ(p.name + " " + p.cat + " " + p.code).indexOf(nq) > -1; }) };
-      });
+        prodCache[s.key] = arr; return matchRow(s, arr);
+      }).catch(function () { prodCache[s.key] = null; return matchRow(s, null); });
+    };
+    // v5.255: four shops at a time instead of all of them at once. One catalogue is about 400 KB and Firebase does not
+    // compress it, so opening twenty at once on a phone froze the tab while every response was parsed at the same moment.
+    // Results now appear as each group lands, and the order of the shops is unchanged.
+    var GROUP = 4, rows = [], next = 0;
+    function publish() {
+      psRows = rows.map(function (r) { return { s: r.s, matches: r.matches }; });
       renderPSearch(); render();
-    });
+    }
+    (function pump() {
+      if (next >= items.length) { psRunning = false; publish(); return; }
+      var group = items.slice(next, next + GROUP); next += GROUP;
+      Promise.all(group.map(fetchOne)).then(function (part) { rows = rows.concat(part); publish(); pump(); }, function () { publish(); pump(); });
+    })();
   }
   function psTotals() {
     var t = { total: 0, withMatch: 0, failed: 0 };
