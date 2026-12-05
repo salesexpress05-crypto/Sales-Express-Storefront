@@ -2,7 +2,7 @@
    Rules: never touch Firebase or any cross-origin request, never cache a POST,
    always prefer the network for pages so a new release shows up at once, and fall
    back to the cache only when the network is unavailable. */
-const CACHE = "se-static-v14";
+const CACHE = "se-static-v15";
 const SHELL = [
   "./",
   "./index.html",
@@ -50,7 +50,14 @@ self.addEventListener("fetch", (event) => {
       const cache = await caches.open(CACHE);
       try {
         const fresh = await fetch(request);
-        if (fresh && fresh.ok) cache.put("./index.html", fresh.clone()).catch(() => {});
+        /* Only the shop shell replaces the offline shell. A visit to any other page (the checkout
+           page, for one) used to overwrite ./index.html with that page, so going offline later
+           opened the wrong screen. Other pages are cached under their own address instead. */
+        if (fresh && fresh.ok) {
+          const path = url.pathname;
+          if (/\/(index\.html)?$/.test(path)) cache.put("./index.html", fresh.clone()).catch(() => {});
+          else cache.put(request, fresh.clone()).catch(() => {});
+        }
         return fresh;
       } catch (error) {
         return (await cache.match(request)) || (await cache.match("./index.html")) || Response.error();
