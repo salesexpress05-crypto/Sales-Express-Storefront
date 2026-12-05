@@ -40,7 +40,7 @@ function chosenProduct() {
   return state.products.find((p) => p.key === key) || null;
 }
 function draft() {
-  return { kind: $("kind").value, value: $("value").value, startsAt: $("starts").value, endsAt: $("ends").value, text: $("text").value.trim().slice(0, 140) };
+  return { kind: $("kind").value, value: $("value").value, startsAt: readDateGroup("starts"), endsAt: readDateGroup("ends"), text: $("text").value.trim().slice(0, 140) };
 }
 function basePriceFor(product) {
   if (!product) return 0;
@@ -133,7 +133,7 @@ function renderOfferList() {
     row.innerHTML = `<span class="where"></span><span class="what"></span><span class="when ${live ? "live" : "dead"}"></span>`;
     row.querySelector(".where").textContent = where;
     row.querySelector(".what").textContent = offer && offer.kind === "percent" ? `خصم ${Number(offer.value) || 0}%` : `${money(offer && offer.value)}`;
-    row.querySelector(".when").textContent = live ? `شغال، فاضل ${left} يوم` : "منتهي";
+    row.querySelector(".when").textContent = live ? `شغال لحد ${arDate(end)}` : "منتهي";
     host.append(row);
   }
 }
@@ -223,6 +223,40 @@ async function signIn() {
 }
 function signedIn() { return !!auth.token && Date.now() < auth.expiresAt - 60000; }
 
+const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const pad2 = (n) => String(n).padStart(2, "0");
+function fillDateGroup(prefix, allowEmpty) {
+  const day = $(prefix + "-d"), mon = $(prefix + "-m"), year = $(prefix + "-y"), hour = $(prefix + "-h"), minute = $(prefix + "-min");
+  const empty = allowEmpty ? '<option value="">—</option>' : "";
+  const y0 = new Date().getFullYear();
+  day.innerHTML = empty + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+  mon.innerHTML = empty + MONTHS.map((name, i) => `<option value="${i + 1}">${name}</option>`).join("");
+  year.innerHTML = empty + [y0, y0 + 1].map((v) => `<option value="${v}">${v}</option>`).join("");
+  hour.innerHTML = empty + Array.from({ length: 24 }, (_, i) => `<option value="${i}">${pad2(i)}</option>`).join("");
+  minute.innerHTML = empty + Array.from({ length: 12 }, (_, i) => `<option value="${i * 5}">${pad2(i * 5)}</option>`).join("");
+}
+function setDateGroup(prefix, date) {
+  const d = date instanceof Date && Number.isFinite(date.getTime()) ? date : null;
+  $(prefix + "-d").value = d ? String(d.getDate()) : "";
+  $(prefix + "-m").value = d ? String(d.getMonth() + 1) : "";
+  $(prefix + "-y").value = d ? String(d.getFullYear()) : "";
+  $(prefix + "-h").value = d ? String(d.getHours()) : "";
+  $(prefix + "-min").value = d ? String(d.getMinutes() - (d.getMinutes() % 5)) : "";
+}
+/** The group as an ISO string, or "" when nothing is picked. Empty pieces fall back to a sane default. */
+function readDateGroup(prefix) {
+  const day = $(prefix + "-d").value, mon = $(prefix + "-m").value, year = $(prefix + "-y").value;
+  if (!day || !mon || !year) return "";
+  const hour = $(prefix + "-h").value || "0", minute = $(prefix + "-min").value || "0";
+  const d = new Date(Number(year), Number(mon) - 1, Number(day), Number(hour), Number(minute), 0, 0);
+  return Number.isFinite(d.getTime()) ? d.toISOString() : "";
+}
+/** Arabic date for a timestamp: 8 ديسمبر، 23:00 */
+function arDate(ts) {
+  const d = new Date(ts);
+  if (!Number.isFinite(d.getTime())) return "";
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}، ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
 function toIso(local) { if (!local) return ""; const d = new Date(local); return Number.isFinite(d.getTime()) ? d.toISOString() : ""; }
 
 async function saveOffer() {
@@ -269,8 +303,11 @@ async function saveOffer() {
   } finally { $("save").disabled = !verdict.ok; }
 }
 
-for (const id of ["target", "product", "category", "kind", "value", "starts", "ends", "text"]) {
-  $(id).addEventListener("input", () => { syncTargets(); renderPreview(); });
+for (const id of ["target", "product", "category", "kind", "value", "starts-d", "starts-m", "starts-y", "starts-h", "starts-min", "ends-d", "ends-m", "ends-y", "ends-h", "ends-min", "text"]) {
+  $(id).addEventListener("input", () => { fillDateGroup("starts", true);
+fillDateGroup("ends", false);
+{ const d = new Date(); d.setDate(d.getDate() + 3); d.setHours(23, 0, 0, 0); setDateGroup("ends", d); }
+syncTargets(); renderPreview(); });
 }
 syncTargets();
 $("load").addEventListener("click", loadStore);

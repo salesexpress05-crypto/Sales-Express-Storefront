@@ -69,11 +69,25 @@
       <label>القيمة
         <input id="value" type="number" inputmode="decimal" min="0" step="0.01" placeholder="16">
       </label>
-      <label>يبدأ
-        <input id="starts" type="datetime-local">
+    </div>
+    <div class="grid">
+      <label class="wide">يبدأ <span class="hint">سيبها فاضية لو العرض يبدأ على طول</span>
+        <span class="dt" id="starts-dt">
+          <select id="starts-d" aria-label="يوم البداية"></select>
+          <select id="starts-m" aria-label="شهر البداية"></select>
+          <select id="starts-y" aria-label="سنة البداية"></select>
+          <select id="starts-h" aria-label="ساعة البداية"></select>
+          <select id="starts-min" aria-label="دقيقة البداية"></select>
+        </span>
       </label>
-      <label>ينتهي <span class="req">مطلوب</span>
-        <input id="ends" type="datetime-local">
+      <label class="wide">ينتهي <span class="hint">لازم تحدد وقت الانتهاء</span>
+        <span class="dt" id="ends-dt">
+          <select id="ends-d" aria-label="يوم الانتهاء"></select>
+          <select id="ends-m" aria-label="شهر الانتهاء"></select>
+          <select id="ends-y" aria-label="سنة الانتهاء"></select>
+          <select id="ends-h" aria-label="ساعة الانتهاء"></select>
+          <select id="ends-min" aria-label="دقيقة الانتهاء"></select>
+        </span>
       </label>
     </div>
     <label class="wide">كلام يظهر تحت السعر (اختياري، ١٤٠ حرفاً)
