@@ -906,10 +906,12 @@ function whatsappOrderLink(orderId, form, entries, total) {
 
 async function submitCheckout(event) {
   event.preventDefault(); if (state.busy || state.cart.size === 0) return;
-  await refreshClosedState();
-  if (orderingBlocked()) { const blocked = $("checkout-message"); blocked.className = "form-message error"; text(blocked, closedSentence()); return; }
+  // Read the form before the first await: once the event has finished dispatching, currentTarget
+  // is null, and every submission threw before a single byte left the page.
   const formElement = event.currentTarget;
-  const form = new FormData(formElement); const entries = Array.from(state.cart, ([code, entry]) => ({ code, quantity: entry.quantity }));
+  const form = new FormData(formElement);
+  await refreshClosedState();
+  if (orderingBlocked()) { const blocked = $("checkout-message"); blocked.className = "form-message error"; text(blocked, closedSentence()); return; } const entries = Array.from(state.cart, ([code, entry]) => ({ code, quantity: entry.quantity }));
   const items = entries.map(({ code, quantity }) => ({ code, quantity }));
   const cancelToken = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`).replaceAll("-", "");
   const total = entries.reduce((sum, entry) => sum + productPrice(state.cart.get(entry.code).product) * entry.quantity, 0);
