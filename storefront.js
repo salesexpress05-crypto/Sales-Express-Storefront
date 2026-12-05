@@ -64,6 +64,14 @@ async function readProductsFirstPage(path, size) {
 }
 /* The shop card shows the shop's real product count while the rest of the catalogue is still coming down.
    A key-only read is 26 KB for a thousand products; the full catalogue is 419 KB. */
+/* Which optional nodes exist, in one small request. A shallow read returns the store node's keys only,
+   so a store that has never had an offer costs one request and produces no 404s, instead of two misses on
+   every load of every store. */
+async function readNodeKeys(path) {
+  const response = await fetch(`${dbUrl(path)}?shallow=true`, { headers: { "Accept": "application/json" }, cache: "default" });
+  if (!response.ok) throw new Error(`Firebase رفض قراءة مفاتيح المتجر (${response.status}).`);
+  return response.json();
+}
 async function readProductKeys(path) {
   const response = await fetch(`${dbUrl(path)}?shallow=true`, { headers: { "Accept": "application/json" }, cache: "default" });
   if (!response.ok) throw new Error(`Firebase رفض قراءة عدد المنتجات (${response.status}).`);
@@ -412,6 +420,17 @@ function applyOffers() {
   });
 }
 function productPrice(product) { return Number(product.discountPrice) > 0 ? Number(product.discountPrice) : Number(product.price || 0); }
+/* A product whose price is missing, not a number, or zero is hidden rather than shown at 0.00, which invites
+   an order at zero. It is counted, not silently dropped, so the merchant's own control screen can say how
+   many are hidden and why. */
+function hasUsablePrice(product) {
+  const price = productPrice(product);
+  return Number.isFinite(price) && price > 0;
+}
+function publishSiteStats() {
+  const previous = window.SE_SITE_STATS && typeof window.SE_SITE_STATS === "object" ? window.SE_SITE_STATS : {};
+  window.SE_SITE_STATS = Object.assign({}, previous, { hiddenNoPrice: Number(state.hiddenNoPrice) || 0 });
+}
 function discountPercent(product) { const full = Number(product.price || 0), sale = Number(product.discountPrice || 0); return full > 0 && sale > 0 && sale < full ? Math.round((1 - sale / full) * 100) : 0; }
 function validImage(value) { return typeof value === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(value); }
 /* Images live in the database as base64. tools/extract-images.mjs also writes each one to
@@ -1201,23 +1220,24 @@ async function loadStore() {
       finishInitialLoading();
       return;
     }
-    console.log("SE-BUILD","f712551");console.log("SE-STAGE","root");
     const root = `storefrontPublic/${storeId}`;
     const FIRST_PAGE = 48;
-    console.log("SE-STAGE","batch-start");
     const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), readProductsFirstPage(`${root}/products`, FIRST_PAGE)]);
-    console.log("SE-STAGE","batch-done");
     // Read after the store's own nodes, not beside them: these two are optional and must never delay or
     // block the shop from loading. Absent means visible and no offer.
     // Optional nodes: absent means visible and no offer. Normalise here, at the boundary, so nothing
     // downstream can meet a shape it does not expect.
     const asMap = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
+    // Which optional nodes exist. If even this small read fails, ask for both anyway: a store that has an
+    // offer must still show it, and one wasted 404 is better than a silently missing discount.
+    let nodeKeys = null;
+    try { nodeKeys = asMap(await readNodeKeys(root)); } catch (e) { nodeKeys = null; }
+    const wanted = (key) => (nodeKeys === null ? true : Object.prototype.hasOwnProperty.call(nodeKeys, key));
     const [offersData, visibilityData] = await Promise.all([
-      read(`${root}/offers`).catch(() => null),
-      read(`${root}/siteVisibility`).catch(() => null)
+      wanted("offers") ? read(`${root}/offers`).catch(() => null) : null,
+      wanted("siteVisibility") ? read(`${root}/siteVisibility`).catch(() => null) : null
     ]);
     state.offers = asMap(offersData);
-    console.log("SE-STAGE","offers-read-done");
     state.siteVisibility = asMap(visibilityData);
     // A full first page means there may be more: fetch the rest behind the first paint.
     state.partial = Object.keys(productData || {}).length >= FIRST_PAGE;
@@ -1245,17 +1265,15 @@ async function loadStore() {
     }
     rememberStore(storeId); recordRecentStore(storeId, state.settings.storeName); pinStoreUrl(storeId);
     state.categories = Object.entries(categoryData || {}).map(([key, value]) => ({ key, ...value })).filter((category) => !isTestCategoryName(category.name)).sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
-    console.log("SE-VIS", typeof state.siteVisibility, String(JSON.stringify(state.siteVisibility||null)).slice(0,60), typeof productData);
-    console.log("SE-STAGE","filter-start");
     try {
-    state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[item.key] && state.siteVisibility[item.key].visible === false));
+    const listedFirstPage = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[item.key] && state.siteVisibility[item.key].visible === false));
+    state.hiddenNoPrice = listedFirstPage.filter((item) => !hasUsablePrice(item)).length;
+    state.products = listedFirstPage.filter(hasUsablePrice);
+    publishSiteStats();
     } catch (err) { console.error("SE-PRODUCTS-FAIL", err && (err.stack || err.message || err)); throw err; }
-    console.log("SE-STAGE","filter-done", state.products.length);
-    console.log("SE-STAGE","apply-offers");
     applyOffers();
-    console.log("SE-STAGE","offers-applied");
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
-    console.log("SE-STAGE","pre-paint", state.products.length); setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart(); console.log("SE-STAGE","painted", document.querySelectorAll(".product-card").length);
+    setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart();
     try { applyClosed(dirEntry); } catch (e) { /* the closed banner is optional */ }
     injectJsonLd("se-store-schema", {
       "@context": "https://schema.org", "@type": "Store",
@@ -1298,10 +1316,11 @@ async function loadStore() {
     });
     if (restPromise) {
       restPromise.then((all) => {
-        state.products = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[item.key] && state.siteVisibility[item.key].visible === false));
-    console.log("SE-STAGE","apply-offers");
+        const listed = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[item.key] && state.siteVisibility[item.key].visible === false));
+        state.hiddenNoPrice = listed.filter((item) => !hasUsablePrice(item)).length;
+        state.products = listed.filter(hasUsablePrice);
+        publishSiteStats();
         applyOffers();
-    console.log("SE-STAGE","offers-applied");
         state.partial = false;
         state.keepShown = productPager ? productPager.shown() : 0;
         renderProducts(); state.keepShown = 0;
