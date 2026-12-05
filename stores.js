@@ -355,29 +355,48 @@ function makeClickable(card) {
     more.hidden = done;
     renderPSearch();
   }
+  // A store is whatever exists in Firebase, so the directory entry is only decoration: a name and a logo
+  // if someone wrote them, otherwise the store's own settings. No entry means the store still appears.
   function enrich(k, v) {
-    var o = { key: k, name: v.name.trim().slice(0, 80), logo: typeof v.logo === "string" && (imgOk.test(v.logo) || isMediaPath(v.logo)) ? v.logo : "", updated: str(v.updatedAtUtc, 40), closed: v.closed === true, cats: [], count: null, address: "", phone: "" };
+    v = v || {};
     var root = "storefrontPublic/" + encodeURIComponent(k);
-    return Promise.all([safe(root + "/categories.json"), safe(root + "/products.json?shallow=true"), safe(root + "/settings/address.json"), safe(root + "/settings/phoneNumber.json")]).then(function (r) {
+    return Promise.all([safe(root + "/categories.json"), safe(root + "/products.json?shallow=true"), safe(root + "/settings.json")]).then(function (r) {
+      var st = r[2] && typeof r[2] === "object" ? r[2] : {};
+      var name = str(v.name, 80) || str(st.storeName, 80);
+      var logo = typeof v.logo === "string" && (imgOk.test(v.logo) || isMediaPath(v.logo)) ? v.logo : (isMediaPath(st.logoBase64) ? st.logoBase64 : "");
+      var count = null;
+      if (r[1] && typeof r[1] === "object") count = Object.keys(r[1]).length; else if (r[1] === null) count = 0;
+      if (!name && !count) return null;                 // an empty node is not a shop
+      var o = { key: k, name: (name || "متجر").slice(0, 80), logo: logo, updated: str(v.updatedAtUtc, 40), closed: v.closed === true, cats: [], count: count, address: str(st.address, 200), phone: str(st.phoneNumber, 20), area: "" };
+      o.area = areaOf(o.address);
       if (r[0] && typeof r[0] === "object") { var seen = {}; Object.keys(r[0]).forEach(function (ck) { var n = r[0][ck] && str(r[0][ck].name, 40); if (n && !seen[n] && !isTestCat(n)) { seen[n] = 1; o.cats.push(n); } }); }
-      if (r[1] && typeof r[1] === "object") o.count = Object.keys(r[1]).length; else if (r[1] === null) o.count = 0;
-      o.address = str(r[2], 200); o.area = areaOf(o.address); o.phone = str(r[3], 20); return o;
+      return o;
     });
   }
   function load() {
     if (loading || done || !base()) return; loading = true; more.disabled = true; failed = false; if (!items.length) skeletons();
-    var url = "storefrontDirectory.json?orderBy=%22%24key%22&limitToFirst=" + (PAGE + (lastKey ? 1 : 0)) + (lastKey ? "&startAt=" + encodeURIComponent(JSON.stringify(lastKey)) : "");
-    get(url).then(function (data) {
-      var keys = Object.keys(data || {}).sort();
-      if (lastKey && keys[0] === lastKey) keys.shift();
-      if (keys.length < PAGE) done = true;
+    // The store list comes from the stores themselves: every key under storefrontPublic, plus any directory
+    // entry that exists but has no public node yet. Nobody has to add a store by hand for it to appear.
+    Promise.all([
+      get("storefrontPublic.json?shallow=true").catch(function () { return null; }),
+      get("storefrontDirectory.json").catch(function (e) { if (e && (e.code === 401 || e.code === 403)) throw e; return null; })
+    ]).then(function (res) {
+      var dir = res[1] && typeof res[1] === "object" ? res[1] : {};
+      var seen = {}, keys = [];
+      Object.keys(res[0] && typeof res[0] === "object" ? res[0] : {}).forEach(function (k) { if (safeId.test(k) && !seen[k]) { seen[k] = 1; keys.push(k); } });
+      Object.keys(dir).forEach(function (k) { if (safeId.test(k) && !seen[k]) { seen[k] = 1; keys.push(k); } });
+      keys.sort();
+      if (lastKey) keys = keys.filter(function (k) { return k > lastKey; });
+      var page = keys.slice(0, PAGE);
+      if (page.length < PAGE) done = true;
       var jobs = [];
-      keys.forEach(function (k) {
-        var v = data[k]; lastKey = k;
-        if (!safeId.test(k) || !v || typeof v.name !== "string" || !v.name.trim() || v.hidden === true) return;
-        jobs.push(enrich(k, v));
+      page.forEach(function (k) {
+        lastKey = k;
+        var v = dir[k];
+        if (v && v.hidden === true) return;             // an explicit opt-out still wins
+        jobs.push(enrich(k, v || null));
       });
-      return Promise.all(jobs).then(function (rows) { rows.forEach(function (r) { items.push(r); }); fillCats(); fillAreas(); render(); });
+      return Promise.all(jobs).then(function (rows) { rows.forEach(function (r) { if (r) items.push(r); }); fillCats(); fillAreas(); render(); });
     }).catch(function (e) {
       failed = true; grid.textContent = "";
       if (e && (e.code === 401 || e.code === 403)) { done = true; more.hidden = true; say("قائمة المتاجر ستظهر هنا قريبًا."); }

@@ -70,20 +70,18 @@ discount with no end is a mistake waiting to cost the merchant money.
 
 ## Before any offer goes live: the order path
 
-The card, the product sheet and the structured data all quote the offer price. The cart and the order do
-not: they still charge the till price, because the server works out its own unit price and knows nothing
-about offers. On a 20.00 product with a 16.00 offer the card says 16.00 and the cart says 20.00 - measured,
-not assumed.
+Under Firebase the site is the authority on price: it computes the offer price, shows it on the card and
+in the product sheet, and the order record it writes carries that price. The till must apply the same
+rule when it reads the order - product beats category beats shop, one offer only, 90% cap, an offer above
+the shelf price refused, `endsAt` required - so the price the customer saw is the price the shop takes.
 
-So an offer must not be switched on until one of these is true:
-- the order path honours offers, with the server as the authority (it validates the offer against its own
-  copy of the data rather than trusting a price sent by the browser), or
-- the cashier apps apply the same offer when the customer pays at the counter.
-
-Until then the site shows a price the shop will not take.
+Until the cart and the order total apply the offer, the card can say 16.00 and the cart 20.00 for the
+same product. That is the state to avoid: switch an offer on only once the cart, the order record and the
+till all agree.
 
 ## What this branch does not include
 
-- The control screens in the Windows cashier and the Android cashier. The site can show an offer; nothing
-  can set one yet.
+- The save on the control screen. It writes to Firebase with the merchant's own authentication, and that
+  is the next piece of work.
+- The till side: the Windows cashier and the Android cashier apply the same offer when they read an order.
 - The deploy itself. This branch is not merged and not deployed.
