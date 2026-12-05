@@ -130,3 +130,8 @@ p,span,small{color:#b7c2cd}
 
 /* No description: keep 10px of air between the price and the store pill, so the card still reads as one block. */
 .detail-compact .detail-store-line{margin-top:10px}
+
+/* Closed shop on the product page: the reason where the button is, and a button that looks as unavailable as it is. */
+.detail-add-button:disabled{background:#c8ced5;color:#fff;box-shadow:none;transform:none;cursor:not-allowed}
+.detail-add-button:disabled:hover{background:#c8ced5;transform:none;box-shadow:none}
+.detail-closed-note{margin:12px 0 0;padding:10px 12px;border:1px solid #f3cfae;border-radius:10px;background:#fff6ec;color:#8a4f21;font-size:11.5px;line-height:1.7}

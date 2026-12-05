@@ -95,7 +95,12 @@ function openZoom(src, alt) {
   document.addEventListener("keydown", onKey);
   box.append(close, img); document.body.append(box);
 }
-function renderProduct(product, storeName, related) {
+/* A shop the merchant closed says so on the product page too, before the customer presses anything. */
+function closedText(closed) {
+  const reason = closed && typeof closed.reason === "string" ? closed.reason.trim().slice(0, 200) : "";
+  return reason ? `المتجر مقفول مؤقتًا: ${reason}` : "المتجر مقفول مؤقتًا ومش بيستقبل طلبات دلوقتي.";
+}
+function renderProduct(product, storeName, related, closed) {
   content.replaceChildren(); content.className = "frame-content product-detail-content";
   const images = Array.isArray(product.images) ? product.images.filter(isPicture) : [];
   const gallery = element("section", "detail-gallery");
@@ -134,11 +139,14 @@ function renderProduct(product, storeName, related) {
   const minus = element("button", "detail-step", "−"); minus.type = "button"; minus.setAttribute("aria-label", "تقليل الكمية");
   const qtyLabel = element("span", "detail-count", "1");
   const plus = element("button", "detail-step", "+"); plus.type = "button"; plus.setAttribute("aria-label", "زيادة الكمية");
-  const paintQty = () => { qtyLabel.textContent = quantity.toLocaleString("en-US"); minus.disabled = quantity <= 1; plus.disabled = quantity >= 99; };
+  const shopClosed = !!(closed && closed.active);
+  const paintQty = () => { qtyLabel.textContent = quantity.toLocaleString("en-US"); minus.disabled = shopClosed || quantity <= 1; plus.disabled = shopClosed || quantity >= 99; };
   minus.addEventListener("click", () => { quantity = Math.max(1, quantity - 1); paintQty(); });
   plus.addEventListener("click", () => { quantity = Math.min(99, quantity + 1); paintQty(); });
   paintQty(); stepper.append(element("small", "", "الكمية"), minus, qtyLabel, plus);
   const add = element("button", "detail-add-button", "أضف إلى السلة"); add.type = "button"; add.addEventListener("click", () => send("add-to-cart", product.code, quantity));
+  const closedNote = closed && closed.active ? element("p", "detail-closed-note", closedText(closed)) : null;
+  if (closed && closed.active) { add.disabled = true; add.textContent = "المتجر مقفول مؤقتًا"; }
   const share = element("button", "detail-share-button", "مشاركة المنتج");
   share.type = "button"; share.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"></path></svg><span>مشاركة المنتج</span>';
   share.addEventListener("click", () => send("share-product", product.code));
@@ -151,7 +159,7 @@ function renderProduct(product, storeName, related) {
   info.append(category, title, priceLine, ...(description ? [description, rule] : []), store);
   const videoUrl = safeVideoUrl(product.videoUrl);
   if (videoUrl) { const videoBlock = element("section", "detail-video-block"); videoBlock.append(element("h2", "", "فيديو المنتج")); const video = document.createElement("video"); video.controls = true; video.playsInline = true; video.preload = "metadata"; video.src = videoUrl; videoBlock.append(video); info.append(videoBlock); }
-  info.append(stepper, add, share, ask); content.append(gallery, info);
+  info.append(stepper, ...(closedNote ? [closedNote] : []), add, share, ask); content.append(gallery, info);
   if (related.length) {
     const block = element("section", "detail-related");
     block.append(element("h2", "", "منتجات من نفس القسم"));
@@ -173,7 +181,7 @@ function renderProduct(product, storeName, related) {
 function showPayload(payload) {
   payloadReceived = true;
   if (payload.view === "store") renderStore(payload.store || {});
-  else if (payload.view === "product") renderProduct(payload.product || {}, payload.storeName, Array.isArray(payload.related) ? payload.related : []);
+  else if (payload.view === "product") renderProduct(payload.product || {}, payload.storeName, Array.isArray(payload.related) ? payload.related : [], payload.closed);
   else { payloadReceived = false; renderFallback(); return; }
   content.hidden = false; finishFrameLoading();
 }

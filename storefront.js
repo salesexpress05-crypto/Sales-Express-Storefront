@@ -619,6 +619,8 @@ function closedInfo(entry) {
   };
 }
 function orderingBlocked() { return !!(state.closed && state.closed.active); }
+/* The product frame is its own document: it needs the closed state with the payload, and again whenever it changes. */
+function frameMessage() { return { type: "sales-express-frame", payload: Object.assign({}, state.framePayload || {}, { closed: state.closed }) }; }
 function closedSentence() {
   const reason = (state.closed && state.closed.reason) || "";
   return reason ? `المتجر مقفول مؤقتًا: ${reason}` : "المتجر مقفول مؤقتًا ومش بيستقبل طلبات دلوقتي.";
@@ -655,6 +657,10 @@ function renderClosedState() {
   if (coNote) { coNote.hidden = !closed; coNote.textContent = closed ? closedSentence() : ""; }
   const submit = $("submit-order"); if (submit) submit.disabled = closed;
   const open = $("checkout-open"); if (open) open.disabled = closed || state.cart.size === 0;
+  const heroCta = document.querySelector('#sp-actions a[href="#products"]');
+  if (heroCta) heroCta.textContent = closed ? "اتفرج على المنتجات ←" : "ابدأ التسوق ←";
+  const frame = $("store-frame");
+  if (state.framePayload && frame && frame.contentWindow && frame.src !== "about:blank") { try { frame.contentWindow.postMessage(frameMessage(), location.origin); } catch (e) { /* the frame re-asks on open */ } }
   document.documentElement.classList.toggle("store-closed", closed);
 }
 function applyClosed(entry) { state.closed = closedInfo(entry); renderClosedState(); }
@@ -706,7 +712,7 @@ function openFrame(payload) {
   if (hasLogo) { frameLogo.src = logoSource; frameLogo.alt = `شعار ${store.storeName || "المتجر"}`; } else { frameLogo.removeAttribute("src"); frameLogo.alt = ""; }
   text($("frame-brand-name"), store.storeName || "تفاصيل المنتج");
   const frame = $("store-frame");
-  const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin); };
+  const sendPayload = () => { if (state.framePayload && frame.src !== "about:blank") frame.contentWindow.postMessage(frameMessage(), location.origin); };
   frame.onload = () => { sendPayload(); framePayloadRetry = 0; const retry = () => { if (!state.framePayload || framePayloadRetry++ >= 12) return; sendPayload(); setTimeout(retry, 160); }; setTimeout(retry, 160); };
   frame.src = "product-frame.html?v=20261204bc";
 }
@@ -982,7 +988,7 @@ function renderStoreInfo() {
     const el = btn(a, label, "sp-social sp-social-" + key);
     el.insertAdjacentHTML("afterbegin", SOCIAL_ICONS[key]);
   });
-  const go = document.createElement("a"); go.href = "#products"; btn(go, "ابدأ التسوق ←", "accent");
+  const go = document.createElement("a"); go.href = "#products"; btn(go, orderingBlocked() ? "اتفرج على المنتجات ←" : "ابدأ التسوق ←", "accent");
   const sp = $("sp-search"), hs = $("search-input");
   if (sp && hs && !sp.dataset.bound) {
     sp.dataset.bound = "1";
@@ -1166,7 +1172,7 @@ $("frame-close").addEventListener("click", closeFrame);
 $("frame-overlay").addEventListener("click", (event) => { if (event.target === $("frame-overlay")) closeFrame(); });
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || event.source !== $("store-frame").contentWindow || !event.data || event.data.source !== "sales-express-frame") return;
-  if (event.data.action === "ready" && state.framePayload) $("store-frame").contentWindow.postMessage({ type: "sales-express-frame", payload: state.framePayload }, location.origin);
+  if (event.data.action === "ready" && state.framePayload) $("store-frame").contentWindow.postMessage(frameMessage(), location.origin);
   if (event.data.action === "add-to-cart") addToCart(event.data.code, event.data.quantity);
   if (event.data.action === "share-product") shareProduct(event.data.code);
   if (event.data.action === "ask-product") askAboutProduct(event.data.code);
