@@ -1201,13 +1201,17 @@ async function loadStore() {
       finishInitialLoading();
       return;
     }
+    console.log("SE-BUILD","f712551");console.log("SE-STAGE","root");
     const root = `storefrontPublic/${storeId}`;
     const FIRST_PAGE = 48;
+    console.log("SE-STAGE","batch-start");
     const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), readProductsFirstPage(`${root}/products`, FIRST_PAGE)]);
+    console.log("SE-STAGE","batch-done");
     // Read after the store's own nodes, not beside them: these two are optional and must never delay or
     // block the shop from loading. Absent means visible and no offer.
     const offersData = null, visibilityData = null; // PROBE: reads disabled
     state.offers = offersData && typeof offersData === "object" ? offersData : {};
+    console.log("SE-STAGE","offers-read-done");
     state.siteVisibility = visibilityData && typeof visibilityData === "object" ? visibilityData : {};
     // A full first page means there may be more: fetch the rest behind the first paint.
     state.partial = Object.keys(productData || {}).length >= FIRST_PAGE;
@@ -1238,7 +1242,7 @@ async function loadStore() {
     state.products = Object.entries(productData || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false && !(state.siteVisibility[key] && state.siteVisibility[key].visible === false));
     // applyOffers();
     try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
-    setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart();
+    console.log("SE-STAGE","pre-paint", state.products.length); setBrand(); renderCategories(); renderProducts(); restoreCart(); renderCart(); console.log("SE-STAGE","painted", document.querySelectorAll(".product-card").length);
     try { applyClosed(dirEntry); } catch (e) { /* the closed banner is optional */ }
     injectJsonLd("se-store-schema", {
       "@context": "https://schema.org", "@type": "Store",
