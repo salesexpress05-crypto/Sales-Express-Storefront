@@ -34,7 +34,7 @@ function readOrderHistory() { try { const data = JSON.parse(localStorage.getItem
 // The cart survives a reload, a phone call or a WhatsApp detour: customers keep what they picked.
 const cartStorageKey = () => `sales-express-cart:${storeId}`;
 function readCart() { try { const data = JSON.parse(localStorage.getItem(cartStorageKey()) || "{}"); return data && typeof data === "object" && !Array.isArray(data) ? data : {}; } catch { return {}; } }
-function saveCart() { try { const plain = {}; for (const [code, entry] of state.cart) { const quantity = Math.max(0, Math.min(99, Number(entry.quantity) || 0)); if (quantity > 0) plain[code] = quantity; } if (Object.keys(plain).length) localStorage.setItem(cartStorageKey(), JSON.stringify(plain)); else localStorage.removeItem(cartStorageKey()); } catch {} }
+function saveCart() { try { const plain = {}; if (state.partial) { const kept = readCart(); for (const code of Object.keys(kept)) { if (!state.products.some((p) => p.code === code)) plain[code] = kept[code]; } } for (const [code, entry] of state.cart) { const quantity = Math.max(0, Math.min(99, Number(entry.quantity) || 0)); if (quantity > 0) plain[code] = quantity; } if (Object.keys(plain).length) localStorage.setItem(cartStorageKey(), JSON.stringify(plain)); else localStorage.removeItem(cartStorageKey()); } catch {} }
 function restoreCart() {
   const saved = readCart();
   for (const [code, quantity] of Object.entries(saved)) {
@@ -52,6 +52,13 @@ function dbUrl(path) { return `${firebaseDatabaseUrl.replace(/\/$/, "")}/${path}
    unchanged catalogue costs a 304 with no body. */
 async function read(path) {
   const response = await fetch(dbUrl(path), { headers: { "Accept": "application/json", "X-Firebase-ETag": "true" }, cache: "default" });
+  if (!response.ok) throw new Error(`Firebase رفض قراءة بيانات المتجر (${response.status}).`);
+  return response.json();
+}
+// First paint: the first 48 products by key (about 20 KB) instead of the whole catalogue (about 420 KB for 1,001 products).
+async function readProductsFirstPage(path, size) {
+  const url = `${dbUrl(path)}?orderBy=%22%24key%22&limitToFirst=${size}`;
+  const response = await fetch(url, { headers: { "Accept": "application/json" }, cache: "default" });
   if (!response.ok) throw new Error(`Firebase رفض قراءة بيانات المتجر (${response.status}).`);
   return response.json();
 }
@@ -464,10 +471,42 @@ function renderProducts() {
   else if (sortMode === "newest") products.sort((a, b) => (Date.parse(b.updatedAtUtc) || 0) - (Date.parse(a.updatedAtUtc) || 0));
   else if (sortMode === "name") products.sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
   const grid = $("product-grid"); grid.replaceChildren();
-  text($("product-count"), `${products.length.toLocaleString("ar-EG")} منتج`);
+  text($("product-count"), `${products.length.toLocaleString("ar-EG")}${state.partial ? "+" : ""} منتج`);
   text($("section-title"), state.activeCategory === "all" ? "منتجات مختارة لك" : state.categories.find((item) => item.key === state.activeCategory)?.name || "منتجات القسم");
   $("empty-state").hidden = products.length > 0;
-  for (const product of products) grid.append(makeProductCard(product));
+  showProductsPaged(grid, products, state.keepShown || 0);
+}
+
+// Big stores: draw 48 cards, then 48 more each time the shopper nears the end, instead of every card at once.
+// A 1,001-product store used to put about 15,000 elements on the page. The full list stays in state.products,
+// so search, sort, category counts and product links still see every product.
+const PRODUCT_PAGE = 48;
+let productPager = null;
+function showProductsPaged(grid, products, keep) {
+  if (productPager) { productPager.stop(); productPager = null; }
+  let more = document.getElementById("product-more");
+  if (more) more.remove();
+  let shown = 0, io = null;
+  more = document.createElement("div"); more.id = "product-more"; more.className = "product-more"; more.hidden = true;
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "product-more-btn";
+  more.append(btn); grid.after(more);
+  function label() { btn.textContent = `عرض المزيد (${Math.min(PRODUCT_PAGE, products.length - shown).toLocaleString("ar-EG")} من ${(products.length - shown).toLocaleString("ar-EG")} متبقي)`; }
+  function next() {
+    const end = Math.min(products.length, shown + PRODUCT_PAGE), frag = document.createDocumentFragment();
+    for (; shown < end; shown++) frag.append(makeProductCard(products[shown]));
+    grid.append(frag);
+    more.hidden = shown >= products.length;
+    if (!more.hidden) label();
+  }
+  btn.addEventListener("click", next);
+  if ("IntersectionObserver" in window) {
+    io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting) && shown < products.length) { next(); io.unobserve(more); io.observe(more); } }, { rootMargin: "700px 0px" });
+    io.observe(more);
+  }
+  productPager = { stop() { if (io) io.disconnect(); more.remove(); }, shown() { return shown; } };
+  next();
+  while (shown < keep && shown < products.length) next();
+  // Without IntersectionObserver the button stays visible; with it, the button is only a fallback.
 }
 
 // Import metadata ("الاسم الأصلي: ... | الماركة | الباركود") is not shopper copy: it leaks the
@@ -489,7 +528,7 @@ function makeProductCard(product) {
   card.addEventListener("click", (event) => { if (!event.target.closest("button")) openProductDetails(product); });
   const image = document.createElement("button"); image.className = "product-image"; image.type = "button"; image.setAttribute("aria-label", `عرض تفاصيل ${product.name}`); image.addEventListener("click", () => openProductDetails(product));
   const firstImage = imageSource(pickImage(product.images));
-  if (firstImage) { const img = document.createElement("img"); img.src = firstImage; img.alt = escapeText(product.name); img.loading = "lazy"; image.append(img); }
+  if (firstImage) { const img = document.createElement("img"); img.src = firstImage; img.alt = escapeText(product.name); img.loading = "lazy"; img.decoding = "async"; img.classList.add("pimg"); const shown = () => img.classList.add("is-in"); if (img.complete) shown(); else { img.addEventListener("load", shown, { once: true }); img.addEventListener("error", shown, { once: true }); } image.append(img); }
   else { const empty = document.createElement("span"); empty.className = "image-placeholder"; empty.setAttribute("aria-hidden", "true"); empty.innerHTML = '<svg viewBox="0 0 80 80"><rect x="13" y="18" width="54" height="48" rx="8"/><path d="m18 57 17-18 11 11 8-8 13 16M29 31h.01"/></svg>'; image.append(empty); }
   if (Number(product.discountPrice) > 0 && Number(product.price) > 0) { const discount = Math.max(1, Math.round((1 - Number(product.discountPrice) / Number(product.price)) * 100)); const badge = document.createElement("span"); badge.className = "discount-badge"; badge.textContent = `خصم ${discount}%`; image.append(badge); }
   if (Array.isArray(product.images) && product.images.length > 1) { const count = document.createElement("span"); count.className = "photo-count"; count.textContent = `${product.images.length} صور`; image.append(count); }
@@ -810,7 +849,7 @@ function renderStoreInfo() {
   $("sp-sub").hidden = !cats.length;
   const stats = $("sp-stats"); stats.textContent = "";
   const chip = (t) => { const s = document.createElement("span"); s.textContent = t; stats.append(s); };
-  chip(`${state.products.length} منتج`); if (cats.length) chip(`${cats.length} قسم`);
+  if (!state.partial) chip(`${state.products.length} منتج`); if (cats.length) chip(`${cats.length} قسم`);
   const addr = typeof st.address === "string" ? st.address.trim().slice(0, 200) : "";
   if (addr && !/^https?:/i.test(addr)) chip(addr);
   const act = $("sp-actions"); act.textContent = "";
@@ -890,7 +929,8 @@ async function loadStore() {
   if (!safeId.test(storeId || "") && new URLSearchParams(location.search).get("source") === "pwa") {
     const last = sanitizeStoreKey(readLastStore()); if (last) storeId = last;
   }
-  if (!safeId.test(storeId || "") && hasStoreParam && fallbackToLastStore()) { state.restored = true; }
+  // A link that names a store must never open a different (remembered) one: a bad link gets the not-found screen.
+  if (!safeId.test(storeId || "") && hasStoreParam) { showStoreStatusScreen("notFound"); finishInitialLoading(); return; }
   if (!safeId.test(storeId || "")) {
     $("marketing-view").hidden = false; $("storefront-view").hidden = true;
     $("store-search").hidden = true; $("marketing-nav").hidden = false; $("store-actions").hidden = true;
@@ -913,8 +953,21 @@ async function loadStore() {
       return;
     }
     const root = `storefrontPublic/${storeId}`;
-    const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), read(`${root}/products`), loadMediaManifest()]);
-    state.settings = settings || {};
+    const FIRST_PAGE = 48;
+    const [settings, categoryData, productData] = await Promise.all([read(`${root}/settings`), read(`${root}/categories`), readProductsFirstPage(`${root}/products`, FIRST_PAGE)]);
+    // A full first page means there may be more: fetch the rest behind the first paint.
+    state.partial = Object.keys(productData || {}).length >= FIRST_PAGE;
+    const restPromise = state.partial ? read(`${root}/products`) : null;
+    // A store that has products must never tell a customer it does not exist. If its settings node is empty,
+    // take the name and logo from its directory entry; address and phone stay empty and are hidden by the page.
+    let directoryEntry = null;
+    if (!settings || !settings.storeName || !settings.logoBase64) { try { directoryEntry = await read(`storefrontDirectory/${storeId}`); } catch (e) { directoryEntry = null; } }
+    const effectiveSettings = Object.assign({}, settings || {});
+    if (directoryEntry && typeof directoryEntry === "object") {
+      if (!effectiveSettings.storeName && typeof directoryEntry.name === "string" && directoryEntry.name.trim()) effectiveSettings.storeName = directoryEntry.name.trim();
+      if (!effectiveSettings.logoBase64 && typeof directoryEntry.logo === "string" && isMediaPath(directoryEntry.logo)) effectiveSettings.logoBase64 = directoryEntry.logo;
+    }
+    state.settings = effectiveSettings;
     const redirectTo = typeof settings?.redirectTo === "string" ? settings.redirectTo : "";
     if (redirectTo && redirectTo !== storeId && safeId.test(redirectTo)) {
       const canonicalUrl = new URL(location.href);
@@ -922,7 +975,8 @@ async function loadStore() {
       location.replace(canonicalUrl.toString());
       return;
     }
-    if (!settings || (Object.keys(settings).length === 0 && Object.keys(categoryData || {}).length === 0 && Object.keys(productData || {}).length === 0)) {
+    // The store does not exist only when it has neither settings nor products.
+    if ((!settings || Object.keys(settings).length === 0) && Object.keys(productData || {}).length === 0) {
       const missing = new Error("رابط المتجر غير صالح أو لم يعد متاحًا."); missing.storeMissing = true; throw missing;
     }
     rememberStore(storeId); recordRecentStore(storeId, state.settings.storeName); pinStoreUrl(storeId);
@@ -938,17 +992,43 @@ async function loadStore() {
       address: typeof state.settings.address === "string" && !/^https?:/i.test(state.settings.address.trim()) ? state.settings.address.trim().slice(0, 200) : undefined
     });
     renderRecent();
-    if (pendingProductKey) {
+    const openPending = (final) => {
+      if (!pendingProductKey) return;
       const product = state.products.find((item) => item.key === pendingProductKey || item.code === pendingProductKey);
+      if (!product && !final) return;
       pendingProductKey = "";
       if (product) openProductDetails(product, { keepUrl: true });
       else setProductParam(null);
+    };
+    openPending(!state.partial);
+    // The picture manifest (about 137 KB) only maps old inline images to files. Pictures stored as media/ paths need
+    // nothing from it, so the first cards no longer wait for it. If a store still has inline images or an inline logo,
+    // redraw once the manifest has arrived so they switch to the lighter files.
+    loadMediaManifest().then(() => {
+      if (!MEDIA.size) return;
+      const inline = (v) => typeof v === "string" && v.startsWith("data:");
+      const needs = inline(state.settings.logoBase64) || state.products.some((p) => Array.isArray(p.images) && p.images.some(inline));
+      if (!needs) return;
+      state.keepShown = productPager ? productPager.shown() : 0;
+      try { setBrand(); renderProducts(); renderStoreInfo(); } catch (e) { /* the page already works with inline images */ }
+      state.keepShown = 0;
+    });
+    if (restPromise) {
+      restPromise.then((all) => {
+        state.products = Object.entries(all || {}).map(([key, value]) => ({ key, ...value })).filter((item) => item.visible !== false);
+        state.partial = false;
+        state.keepShown = productPager ? productPager.shown() : 0;
+        renderProducts(); state.keepShown = 0;
+        try { renderStoreInfo(); } catch (e) { /* info strip is optional */ }
+        restoreCart(); renderCart(); renderRecent(); openPending(true);
+      }).catch(() => {
+        $("notice").hidden = false; text($("notice"), "تعذر تحميل باقي المنتجات. اعمل تحديث للصفحة.");
+      });
     }
     try { setupReturns(); } catch (e) { /* returns are optional */ }
     if (state.products.length === 0) { $("notice").hidden = false; text($("notice"), "لا توجد منتجات معروضة حاليًا. عد لاحقًا لاكتشاف الجديد."); }
   } catch (error) {
     if (error.storeMissing) {
-      if (fallbackToLastStore()) return loadStore();
       showStoreStatusScreen("notFound");
       finishInitialLoading();
       return;
