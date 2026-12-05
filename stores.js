@@ -369,7 +369,13 @@ function makeClickable(card) {
         var clear = el("button", "stores-empty-btn", "امسح الفلاتر"); clear.type = "button";
         clear.addEventListener("click", function () { search.value = ""; catSel.value = ""; if (areaSel) areaSel.value = ""; render(); });
         box.append(clear); grid.append(box); say("");
-      } else say(done && !failed ? "لا توجد متاجر معروضة حاليًا. عند تفعيل المتاجر ستظهر هنا." : "");
+      } else if (done && !failed) {
+        // صفحة فاضية من غير كلمة بتبان كأنها بايظة. الكلمة دي بتقول إنها فاضية بالقصد، ومفيش
+        // أي متجر وهمي بيتحط مكان اللي مش موجود.
+        var none = el("div", "stores-empty");
+        none.append(el("strong", "", "لا توجد متاجر منشورة بعد"), el("p", "", "أول ما المتاجر تتنشر هتظهر هنا مع منتجاتها."));
+        grid.append(none); say("");
+      } else say("");
     } else say("");
     more.hidden = done;
     renderPSearch();
