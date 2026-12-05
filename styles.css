@@ -1181,3 +1181,4 @@ body.store-mode .product-grid:has(> .product-card:only-child){grid-template-colu
 /* The "try Sales Express" bar is for the marketing page. Inside a store it sat on top of the cart bar and the footer. */
 body.store-mode .sticky-cta,body.store-mode .sticky-cta.show{display:none!important}
 @media(max-width:760px){body.store-mode{padding-bottom:78px}}
+.sticky-cta.away,.sticky-cta.show.away{display:none!important}

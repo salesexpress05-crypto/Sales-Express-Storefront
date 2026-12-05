@@ -202,7 +202,7 @@
     var cover = el("div", "store-cover"); cover.setAttribute("aria-hidden", "true");
     cover.append(el("span", "store-cover-mark", (s.name || "?").trim().charAt(0)));
     var logo = el("span", "store-logo");
-    if (safeLogo(s.logo)) { var i = document.createElement("img"); i.src = mediaSrc(s.logo); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
+    if (safeLogo(s.logo)) { var i = document.createElement("img"); i.src = mediaSrc(s.logo); logo.style.setProperty("--logo-url", "url(" + JSON.stringify(mediaSrc(s.logo)) + ")"); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; logo.append(i); } else logo.textContent = (s.name || "?").trim().charAt(0);
     var meta = el("div", "store-meta");
     meta.append(el("strong", "", s.name));
     var ut = Date.parse(s.updated); if (ut && Date.now() - ut < 7 * 864e5) meta.append(el("span", "store-new", "محدّث"));

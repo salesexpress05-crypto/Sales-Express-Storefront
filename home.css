@@ -2026,3 +2026,26 @@ body.app-mode .stores-grid:has(> .store-card:only-child) .store-acts {
   .store-mode .sp-main p { text-align: start; }
   .store-mode .sp-stats { justify-content: flex-start; }
 }
+/* Directory card pass: the logo is shown whole (never cropped), and the card says plainly that it opens the store. */
+.store-card { grid-template-areas: "logo meta" "go go"; }
+.store-logo { background: #fff; padding: 4px; box-sizing: border-box; }
+.store-logo img { object-fit: contain; border-radius: 10px; }
+.store-card .store-go {
+  display: flex; grid-area: go; align-items: center; justify-content: center;
+  min-height: 40px; margin-top: 4px; padding: 0 14px; border-radius: 12px;
+  background: #fff4ec; color: var(--sx-orange-2); font-size: 13.5px; font-weight: 800;
+  border: 1px solid #ffd9c2; box-shadow: none;
+}
+.store-card:hover .store-go { background: var(--sx-orange-2); color: #fff; border-color: transparent; }
+.store-card::after { display: none; }
+
+/* Category chips: fade the edge that has more chips so it is clear the row scrolls. */
+.sx-stores .sx-chips {
+  -webkit-mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to left, #000 0, #000 calc(100% - 28px), transparent 100%);
+  padding-inline-end: 28px;
+}
+/* A wide logo stays whole; the tile behind it is the same picture, blurred, so there is no empty strip. */
+.store-logo { position: relative; padding: 0; background: #eef2f8; }
+.store-logo::before { content: ""; position: absolute; inset: -8px; background: var(--logo-url, none) center / cover no-repeat; filter: blur(9px) saturate(1.1); }
+.store-logo img { position: relative; z-index: 1; border-radius: 0; }
