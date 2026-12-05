@@ -85,7 +85,7 @@ function renderPreview() {
     : verdict.why || "";
   box.className = verdict.ok ? "verdict ok" : "verdict bad";
   const save = $("save");
-  if (save) save.disabled = !(verdict.ok && signedIn());
+  if (save) save.disabled = !verdict.ok; // the click explains why, instead of a dead button
 }
 
 function fillSelectors() {
@@ -179,6 +179,8 @@ function syncTargets() {
    التاجر بيدخل بنفس البريد وكلمة المرور اللي بيدخل بيهم على الكاشير، من نفس مشروع Firebase،
    فالكتابة بتتم بنفس الهوية اللي القواعد بتعرفها. مفيش مفتاح متجر في الصفحة ومفيش حساب تاني. */
 const apiKey = window.firebaseApiKey || "";
+// The identity endpoint is a setting so the flow can be exercised without a real password.
+const authBase = window.firebaseAuthBase || "https://identitytoolkit.googleapis.com/v1";
 const auth = { token: "", email: "", uid: "", expiresAt: 0 };
 
 function authMessage(code) {
@@ -202,7 +204,7 @@ async function signIn() {
   if (!email || !password) { box.textContent = "اكتب البريد وكلمة المرور."; return; }
   box.textContent = "بنسجّل الدخول…";
   try {
-    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
+    const response = await fetch(`${authBase}/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password, returnSecureToken: true })
     });
@@ -215,7 +217,7 @@ async function signIn() {
     box.className = "verdict ok";
     renderPreview();
   } catch (error) {
-    box.textContent = error.message || "تعذر الدخول.";
+    box.textContent = error instanceof TypeError ? "مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني." : (error.message || "تعذر الدخول.");
     box.className = "verdict bad";
   }
 }
@@ -224,7 +226,14 @@ function signedIn() { return !!auth.token && Date.now() < auth.expiresAt - 60000
 function toIso(local) { if (!local) return ""; const d = new Date(local); return Number.isFinite(d.getTime()) ? d.toISOString() : ""; }
 
 async function saveOffer() {
-  if (!signedIn()) { $("save-note").textContent = "سجّل الدخول الأول."; return; }
+  if (!signedIn()) {
+    const ended = !!auth.email;
+    auth.token = "";
+    $("save-note").textContent = ended ? "انتهت الجلسة. سجّل الدخول تاني - اللي كتبته لسه مكانه." : "سجّل الدخول الأول.";
+    $("save-note").className = "verdict bad";
+    if (ended) { const box = $("auth-state"); if (box) { box.textContent = "الجلسة انتهت. سجّل الدخول من تاني للحفظ."; box.className = "verdict bad"; } }
+    return;
+  }
   const target = $("target").value;
   const product = chosenProduct();
   const base = target === "product" ? basePriceFor(product) : target === "category"
@@ -241,15 +250,23 @@ async function saveOffer() {
     const response = await fetch(`${dbBase}/storefrontPublic/${state.store}/${path}.json?auth=${encodeURIComponent(auth.token)}`, {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(offer)
     });
-    if (response.status === 401 || response.status === 403) throw new Error("الحساب ده مش مسموح له يكتب على المتجر ده.");
+    if (response.status === 401) {
+      auth.token = "";
+      const box = $("auth-state"); if (box) { box.textContent = "الجلسة انتهت. سجّل الدخول من تاني للحفظ."; box.className = "verdict bad"; }
+      throw new Error("انتهت الجلسة. سجّل الدخول تاني - اللي كتبته لسه مكانه.");
+    }
+    if (response.status === 403) throw new Error("الحساب ده مش مسموح له يكتب على المتجر ده. العرض ما اتحفظش.");
     if (!response.ok) throw new Error(`Firebase رفض الحفظ (${response.status}).`);
     await loadStore();
     $("save-note").textContent = "اتحفظ. الزبون هيشوف العرض الجديد على طول.";
     $("save-note").className = "verdict ok";
   } catch (error) {
-    $("save-note").textContent = error.message || "تعذر الحفظ.";
+    const offline = error instanceof TypeError;
+    $("save-note").textContent = offline
+      ? "مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني - اللي كتبته لسه مكانه."
+      : (error.message || "تعذر الحفظ.");
     $("save-note").className = "verdict bad";
-  } finally { $("save").disabled = !signedIn(); }
+  } finally { $("save").disabled = !verdict.ok; }
 }
 
 for (const id of ["target", "product", "category", "kind", "value", "starts", "ends", "text"]) {
@@ -259,6 +276,17 @@ syncTargets();
 $("load").addEventListener("click", loadStore);
 $("auth-signin").addEventListener("click", signIn);
 $("save").addEventListener("click", saveOffer);
+// An edit can outlast the token. Say it out loud instead of leaving a dead button, and never clear what was typed.
+setInterval(function () {
+  if (!auth.token) return;
+  if (signedIn()) return;
+  auth.token = "";
+  const note = $("save-note");
+  if (note) { note.textContent = "انتهت الجلسة. سجّل الدخول تاني - اللي كتبته لسه مكانه."; note.className = "verdict bad"; }
+  const box = $("auth-state");
+  if (box) { box.textContent = "الجلسة انتهت. سجّل الدخول من تاني للحفظ."; box.className = "verdict bad"; }
+  renderPreview();
+}, 30000);
 if (!apiKey) { $("auth-state").textContent = "المفتاح العام للمشروع مش محمّل في الصفحة، فالدخول مش ممكن."; }
 $("store-key").addEventListener("keydown", (event) => { if (event.key === "Enter") loadStore(); });
 const fromUrl = new URLSearchParams(location.search).get("store") || "";
